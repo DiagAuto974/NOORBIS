@@ -9,16 +9,355 @@ window.NoorbisGame = (function () {
   const WORLD_SIZE = 4.0;
   const VIEW_SIZE = 1.0;
 
-  // Starfield in 4.0 x 4.0 world
-  const stars = [];
-  for (let i = 0; i < 260; i++) {
-    stars.push({
-      x: Math.random() * WORLD_SIZE,
-      y: Math.random() * WORLD_SIZE,
-      size: 1 + Math.random() * 2.2,
-      alpha: 0.25 + Math.random() * 0.75,
-      phase: Math.random() * Math.PI * 2
-    });
+  // ==========================================================================
+  // ENVIRONNEMENT NEURO-COSMIQUE (PARALLAXE 3 COUCHES, ONDES, RUBAN & SHAKE)
+  // ==========================================================================
+  function wrapRange(val, span, offset) {
+    return (((val % span) + span) % span) + offset;
+  }
+
+  const neuroBg = (function initNeuroBackground() {
+    // 1. Ondes cérébrales vivantes (5 grands halos translucides)
+    const waves = [
+      { x: 0.20, y: 0.25, vx: 0.005, vy: 0.003, baseRadius: 0.38, baseAlpha: 0.13, breathSpeed: 0.32, phase: 0.4, colorIdx: 0 },
+      { x: 1.15, y: 0.35, vx: -0.004, vy: 0.005, baseRadius: 0.34, baseAlpha: 0.11, breathSpeed: 0.41, phase: 1.9, colorIdx: 1 },
+      { x: 0.65, y: 1.10, vx: 0.006, vy: -0.004, baseRadius: 0.40, baseAlpha: 0.12, breathSpeed: 0.27, phase: 3.2, colorIdx: 2 },
+      { x: 1.45, y: 1.25, vx: -0.005, vy: -0.003, baseRadius: 0.32, baseAlpha: 0.10, breathSpeed: 0.46, phase: 4.7, colorIdx: 3 },
+      { x: 0.90, y: 0.65, vx: 0.003, vy: 0.006, baseRadius: 0.36, baseAlpha: 0.09, breathSpeed: 0.36, phase: 5.5, colorIdx: 4 }
+    ];
+
+    // Palettes subtiles adaptées au secteur (bleu nuit, cyan, violet, magenta/émeraude)
+    const palettes = [
+      [[28, 78, 168], [0, 196, 235], [108, 62, 198], [168, 56, 156], [16, 158, 148]],
+      [[24, 62, 152], [18, 185, 165], [134, 64, 214], [0, 180, 224], [156, 52, 142]],
+      [[32, 86, 184], [16, 210, 240], [184, 64, 164], [92, 58, 192], [20, 172, 144]],
+      [[20, 58, 142], [116, 68, 212], [0, 192, 218], [24, 176, 136], [148, 54, 156]]
+    ];
+
+    // 2. Couche lointaine : trame neuronale (nœuds + filaments/axones)
+    const FAR_SPAN = 1.3;
+    const FAR_COUNT = 42;
+    const farNodes = [];
+    for (let i = 0; i < FAR_COUNT; i++) {
+      farNodes.push({
+        x: Math.random() * FAR_SPAN,
+        y: Math.random() * FAR_SPAN,
+        size: 1.0 + Math.random() * 1.1
+      });
+    }
+    const farEdges = [];
+    const linkCounts = new Uint8Array(FAR_COUNT);
+    for (let i = 0; i < FAR_COUNT; i++) {
+      for (let j = i + 1; j < FAR_COUNT; j++) {
+        if (linkCounts[i] >= 3 || linkCounts[j] >= 3) continue;
+        let dx = Math.abs(farNodes[i].x - farNodes[j].x);
+        let dy = Math.abs(farNodes[i].y - farNodes[j].y);
+        if (dx > FAR_SPAN * 0.5) dx = FAR_SPAN - dx;
+        if (dy > FAR_SPAN * 0.5) dy = FAR_SPAN - dy;
+        if (dx * dx + dy * dy < 0.27 * 0.27) {
+          farEdges.push([i, j]);
+          linkCounts[i]++;
+          linkCounts[j]++;
+        }
+      }
+    }
+
+    // 3. Couche intermédiaire : synapses pulsantes organiques
+    const midSynapses = [];
+    for (let i = 0; i < 68; i++) {
+      const r = Math.random();
+      midSynapses.push({
+        x: Math.random() * 1.1,
+        y: Math.random() * 1.1,
+        size: 1.2 + Math.random() * 1.5,
+        baseAlpha: 0.25 + Math.random() * 0.45,
+        pulseSpeed: 1.0 + Math.random() * 1.6,
+        phase: Math.random() * Math.PI * 2,
+        tint: r < 0.18 ? 1 : r < 0.32 ? 2 : 0 // 0: blanc-azur, 1: cyan, 2: violet
+      });
+    }
+
+    // 4. Couche proche : neurotransmetteurs bio-électriques fluides
+    const nearSparks = [];
+    for (let i = 0; i < 46; i++) {
+      const r = Math.random();
+      nearSparks.push({
+        x: Math.random() * 1.1,
+        y: Math.random() * 1.1,
+        size: 1.6 + Math.random() * 1.5,
+        baseAlpha: 0.42 + Math.random() * 0.42,
+        driftSpeed: 0.45 + Math.random() * 0.65,
+        phase: Math.random() * Math.PI * 2,
+        tint: r < 0.30 ? 1 : r < 0.45 ? 2 : 0
+      });
+    }
+
+    return {
+      waves,
+      palettes,
+      farNodes,
+      farEdges,
+      farScreenX: new Float32Array(FAR_COUNT),
+      farScreenY: new Float32Array(FAR_COUNT),
+      midSynapses,
+      nearSparks
+    };
+  })();
+
+  function drawNeuroCosmicBackground(ctx, w, h, nowSec, camX, camY, levelNumber) {
+    const maxDim = Math.max(w, h);
+    const palette = neuroBg.palettes[Math.floor(((levelNumber || 1) - 1) / 3) % neuroBg.palettes.length];
+
+    // --- ONDES CÉRÉBRALES VIVANTES (halos organiques qui respirent) ---
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    for (let i = 0; i < neuroBg.waves.length; i++) {
+      const wave = neuroBg.waves[i];
+      const u = wrapRange(wave.x - camX * 0.15 + wave.vx * nowSec, 1.8, -0.4);
+      const v = wrapRange(wave.y - camY * 0.15 + wave.vy * nowSec, 1.8, -0.4);
+      const sx = u * w;
+      const sy = v * h;
+      const breath = Math.sin(nowSec * wave.breathSpeed + wave.phase);
+      const radius = wave.baseRadius * maxDim * (1 + 0.10 * breath);
+      const alpha = wave.baseAlpha * (0.82 + 0.18 * breath);
+      const rgb = palette[wave.colorIdx];
+
+      const grad = ctx.createRadialGradient(sx, sy, 0, sx, sy, radius);
+      grad.addColorStop(0, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha.toFixed(3)})`);
+      grad.addColorStop(0.5, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${(alpha * 0.38).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0)`);
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // --- COUCHE 1 (LOINTAINE) : TRAME NEURONALE EN PARALLAXE ---
+    const farCount = neuroBg.farNodes.length;
+    const fxArr = neuroBg.farScreenX;
+    const fyArr = neuroBg.farScreenY;
+    for (let i = 0; i < farCount; i++) {
+      const n = neuroBg.farNodes[i];
+      fxArr[i] = wrapRange(n.x - camX * 0.22, 1.3, -0.15) * w;
+      fyArr[i] = wrapRange(n.y - camY * 0.22, 1.3, -0.15) * h;
+    }
+
+    // Filaments/axones tracés en un seul beginPath/stroke (60 FPS mobile)
+    ctx.beginPath();
+    const maxEdgeW = w * 0.40;
+    const maxEdgeH = h * 0.40;
+    for (let i = 0; i < neuroBg.farEdges.length; i++) {
+      const a = neuroBg.farEdges[i][0];
+      const b = neuroBg.farEdges[i][1];
+      if (Math.abs(fxArr[a] - fxArr[b]) < maxEdgeW && Math.abs(fyArr[a] - fyArr[b]) < maxEdgeH) {
+        ctx.moveTo(fxArr[a], fyArr[a]);
+        ctx.lineTo(fxArr[b], fyArr[b]);
+      }
+    }
+    ctx.strokeStyle = "rgba(110, 215, 255, 0.085)";
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
+    // Nœuds neuronaux lointains
+    ctx.fillStyle = "rgba(175, 225, 255, 0.26)";
+    ctx.beginPath();
+    for (let i = 0; i < farCount; i++) {
+      const sx = fxArr[i];
+      const sy = fyArr[i];
+      if (sx >= -6 && sx <= w + 6 && sy >= -6 && sy <= h + 6) {
+        const r = neuroBg.farNodes[i].size;
+        ctx.moveTo(sx + r, sy);
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      }
+    }
+    ctx.fill();
+
+    // --- COUCHE 2 (INTERMÉDIAIRE) : SYNAPSES PULSANTES ---
+    for (let i = 0; i < neuroBg.midSynapses.length; i++) {
+      const s = neuroBg.midSynapses[i];
+      const sx = wrapRange(s.x - camX * 0.52, 1.1, -0.05) * w;
+      const sy = wrapRange(s.y - camY * 0.52, 1.1, -0.05) * h;
+      if (sx < -10 || sx > w + 10 || sy < -10 || sy > h + 10) continue;
+
+      const pulse = 0.5 + 0.5 * Math.sin(nowSec * s.pulseSpeed + s.phase);
+      const alpha = s.baseAlpha * (0.35 + 0.65 * pulse);
+
+      if (s.tint === 1) {
+        ctx.fillStyle = `rgba(56, 224, 255, ${alpha.toFixed(3)})`;
+      } else if (s.tint === 2) {
+        ctx.fillStyle = `rgba(192, 132, 252, ${alpha.toFixed(3)})`;
+      } else {
+        ctx.fillStyle = `rgba(228, 240, 255, ${alpha.toFixed(3)})`;
+      }
+
+      ctx.beginPath();
+      ctx.arc(sx, sy, s.size * (0.85 + 0.25 * pulse), 0, Math.PI * 2);
+      ctx.fill();
+
+      // Micro-éclat synaptique cyan ou violet au pic de pulsation
+      if (s.tint !== 0 && pulse > 0.84) {
+        const flashAlpha = ((pulse - 0.84) / 0.16) * 0.20;
+        ctx.fillStyle = s.tint === 1
+          ? `rgba(0, 229, 255, ${flashAlpha.toFixed(3)})`
+          : `rgba(168, 85, 247, ${flashAlpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, s.size * 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // --- COUCHE 3 (PROCHE) : NEUROTRANSMETTEURS BIO-ÉLECTRIQUES ---
+    for (let i = 0; i < neuroBg.nearSparks.length; i++) {
+      const p = neuroBg.nearSparks[i];
+      const driftX = Math.sin(nowSec * p.driftSpeed + p.phase) * 0.012;
+      const driftY = Math.cos(nowSec * p.driftSpeed * 0.8 + p.phase) * 0.012;
+      const sx = wrapRange(p.x - camX * 0.88 + driftX, 1.1, -0.05) * w;
+      const sy = wrapRange(p.y - camY * 0.88 + driftY, 1.1, -0.05) * h;
+      if (sx < -12 || sx > w + 12 || sy < -12 || sy > h + 12) continue;
+
+      const glow = 0.65 + 0.35 * Math.sin(nowSec * 2.2 + p.phase);
+      const alpha = p.baseAlpha * glow;
+
+      // Halo doux léger sans shadowBlur
+      ctx.fillStyle = p.tint === 1
+        ? `rgba(0, 229, 255, ${(alpha * 0.18).toFixed(3)})`
+        : p.tint === 2
+          ? `rgba(192, 132, 252, ${(alpha * 0.18).toFixed(3)})`
+          : `rgba(224, 247, 255, ${(alpha * 0.16).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, p.size * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cœur lumineux
+      ctx.fillStyle = p.tint === 1
+        ? `rgba(165, 243, 252, ${alpha.toFixed(3)})`
+        : p.tint === 2
+          ? `rgba(233, 213, 255, ${alpha.toFixed(3)})`
+          : `rgba(248, 250, 252, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawEnergyRibbonTrail(ctx, toScreenX, toScreenY, minDim, sphereColor, nowSec) {
+    const trail = state.PlayerTrail;
+    if (!trail || trail.length < 2) return;
+
+    // Collecte la portion continue la plus récente (évite les traits à travers l'écran lors d'un warp torique)
+    const worldPts = [{ x: state.playerX, y: state.playerY }];
+    for (let i = trail.length - 1; i >= 0; i--) {
+      const prev = worldPts[worldPts.length - 1];
+      const cur = trail[i];
+      if (Math.hypot(prev.x - cur.x, prev.y - cur.y) > 0.35) break;
+      worldPts.push(cur);
+    }
+    if (worldPts.length < 2) return;
+    worldPts.reverse();
+
+    const pts = [];
+    for (let i = 0; i < worldPts.length; i++) {
+      pts.push({ x: toScreenX(worldPts[i].x), y: toScreenY(worldPts[i].y) });
+    }
+
+    const isSpeed = state.speedBoostTimer > 0;
+    const isMyelin = state.myelinTimer > 0;
+    const mainColor = isSpeed ? "#FBBF24" : isMyelin ? "#10B981" : sphereColor.primaryHex;
+    const coreColor = isSpeed ? "#FEF08A" : isMyelin ? "#A7F3D0" : "#FFFFFF";
+    const maxWidth = state.playerRadius * minDim * (isSpeed ? 1.30 : isMyelin ? 1.22 : 1.05);
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    const n = pts.length;
+    for (let i = 1; i < n; i++) {
+      const t = i / (n - 1);
+      const pulse = 1 + 0.12 * Math.sin(nowSec * 12 - i * 0.7);
+      const s0x = i === 1 ? pts[0].x : (pts[i - 1].x + pts[i].x) * 0.5;
+      const s0y = i === 1 ? pts[0].y : (pts[i - 1].y + pts[i].y) * 0.5;
+      const s1x = i === n - 1 ? pts[n - 1].x : (pts[i].x + pts[i + 1].x) * 0.5;
+      const s1y = i === n - 1 ? pts[n - 1].y : (pts[i].y + pts[i + 1].y) * 0.5;
+
+      // Ruban externe lumineux (épaisseur et opacité dégressives)
+      ctx.beginPath();
+      ctx.moveTo(s0x, s0y);
+      ctx.quadraticCurveTo(pts[i].x, pts[i].y, s1x, s1y);
+      ctx.strokeStyle = mainColor;
+      ctx.globalAlpha = 0.34 * t * t;
+      ctx.lineWidth = Math.max(1.2, maxWidth * t * t * pulse);
+      ctx.stroke();
+
+      // Filament interne d'influx nerveux
+      ctx.beginPath();
+      ctx.moveTo(s0x, s0y);
+      ctx.quadraticCurveTo(pts[i].x, pts[i].y, s1x, s1y);
+      ctx.strokeStyle = coreColor;
+      ctx.globalAlpha = 0.62 * t * t;
+      ctx.lineWidth = Math.max(0.7, maxWidth * 0.30 * t * t);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  // Ressenti d'impact léger (Screen Shake court ~0.15s, max 5-6 px)
+  const cameraShakeState = {
+    lastTimeSec: 0,
+    lastShields: null,
+    lastLevel: null,
+    timer: 0,
+    duration: 0.15,
+    magnitude: 0,
+    seenEffects: new WeakSet()
+  };
+
+  function getCameraShakeOffset(nowSec) {
+    const dt = cameraShakeState.lastTimeSec > 0
+      ? Math.min(0.05, Math.max(0, nowSec - cameraShakeState.lastTimeSec))
+      : 0.016;
+    cameraShakeState.lastTimeSec = nowSec;
+
+    const curShields = Math.max(0, state.shields || 0);
+    if (cameraShakeState.lastLevel !== state.levelNumber || cameraShakeState.lastShields === null) {
+      cameraShakeState.lastLevel = state.levelNumber;
+      cameraShakeState.lastShields = curShields;
+      cameraShakeState.timer = 0;
+    } else if (curShields < cameraShakeState.lastShields) {
+      cameraShakeState.duration = 0.16;
+      cameraShakeState.timer = 0.16;
+      cameraShakeState.magnitude = 5.5;
+    }
+    cameraShakeState.lastShields = curShields;
+
+    // Détection des ondes EMP / Nova (FIRE_NOVA, EMP_WAVE, GAMMA_WAVE)
+    for (let i = 0; i < state.specialEffects.length; i++) {
+      const fx = state.specialEffects[i];
+      if (!cameraShakeState.seenEffects.has(fx)) {
+        cameraShakeState.seenEffects.add(fx);
+        const fxKind = fx.kind || fx.type;
+        if (fxKind === "EMP_WAVE" || fxKind === "FIRE_NOVA" || fxKind === "GAMMA_WAVE") {
+          cameraShakeState.duration = 0.15;
+          cameraShakeState.timer = Math.max(cameraShakeState.timer, 0.15);
+          cameraShakeState.magnitude = Math.max(cameraShakeState.magnitude, 5.0);
+        }
+      }
+    }
+
+    if (cameraShakeState.timer <= 0) {
+      return { x: 0, y: 0 };
+    }
+
+    cameraShakeState.timer = Math.max(0, cameraShakeState.timer - dt);
+    const decay = cameraShakeState.timer / Math.max(0.001, cameraShakeState.duration);
+    const amp = cameraShakeState.magnitude * decay;
+    return {
+      x: (Math.random() * 2 - 1) * amp,
+      y: (Math.random() * 2 - 1) * amp
+    };
   }
 
   let canvas = null;
@@ -71,6 +410,7 @@ window.NoorbisGame = (function () {
     sanctuaryProgress: 0,
     obstacles: [],
     relics: [],
+    meditationFlames: [],
     powerUps: [],
     rescueTargets: [],
     infectedNeurons: [],
@@ -179,6 +519,181 @@ window.NoorbisGame = (function () {
       if (Math.hypot(x - 2.0, y - 2.0) >= minDist) break;
     }
     return { x, y };
+  }
+
+  function spawnMeditationFlame(med) {
+    if (!med || med.id === undefined || med.id === null) return null;
+    const existing = state.meditationFlames.find(f => String(f.medId) === String(med.id));
+    if (existing) return existing;
+
+    let bestX = 0.28 + Math.random() * (WORLD_SIZE - 0.56);
+    let bestY = 0.28 + Math.random() * (WORLD_SIZE - 0.56);
+
+    for (let attempts = 0; attempts < 40; attempts++) {
+      const cx = 0.28 + Math.random() * (WORLD_SIZE - 0.56);
+      const cy = 0.28 + Math.random() * (WORLD_SIZE - 0.56);
+      const distPlayer = Math.hypot(cx - state.playerX, cy - state.playerY);
+      const farFromOtherFlames = state.meditationFlames.every(
+        f => Math.hypot(cx - f.x, cy - f.y) >= 0.40
+      );
+      if (distPlayer >= 0.55 && farFromOtherFlames) {
+        bestX = cx;
+        bestY = cy;
+        break;
+      }
+    }
+
+    const flame = {
+      id: Date.now() + Math.random(),
+      medId: med.id,
+      meditation: med,
+      x: bestX,
+      y: bestY,
+      radius: 0.028,
+      phase: Math.random() * Math.PI * 2
+    };
+    state.meditationFlames.push(flame);
+    spawnBurst(bestX, bestY, "#F97316", 14);
+    notifyUI();
+    return flame;
+  }
+
+  function spawnMeditationFlame(med) {
+    if (!med || med.id === undefined || med.id === null) return null;
+    const existing = state.meditationFlames.find(f => String(f.medId) === String(med.id));
+    if (existing) return existing;
+
+    let bestX = 2.0, bestY = 2.0, bestDist = -1;
+    for (let attempts = 0; attempts < 40; attempts++) {
+      const cx = 0.28 + Math.random() * (WORLD_SIZE - 0.56);
+      const cy = 0.28 + Math.random() * (WORLD_SIZE - 0.56);
+      const distPlayer = Math.hypot(cx - state.playerX, cy - state.playerY);
+      const farFromOtherFlames = state.meditationFlames.every(
+        f => Math.hypot(cx - f.x, cy - f.y) >= 0.35
+      );
+      if (distPlayer >= 0.40 && distPlayer <= 0.85 && farFromOtherFlames) {
+        bestX = cx;
+        bestY = cy;
+        bestDist = distPlayer;
+        break;
+      }
+      if (bestDist < 0 || Math.abs(distPlayer - 0.55) < Math.abs(bestDist - 0.55)) {
+        bestDist = distPlayer;
+        bestX = cx;
+        bestY = cy;
+      }
+    }
+
+    const flame = {
+      id: Date.now() + Math.random(),
+      medId: med.id,
+      meditation: med,
+      x: bestX,
+      y: bestY,
+      radius: 0.028,
+      phase: Math.random() * Math.PI * 2
+    };
+    state.meditationFlames.push(flame);
+    spawnBurst(bestX, bestY, "#F97316", 14);
+    notifyUI();
+    return flame;
+  }
+
+  function drawMeditationFlame(ctx, sx, sy, fr, phase, nowSec) {
+    const t = nowSec + phase;
+    const swayTip = Math.sin(t * 6.4) * fr * 0.18 + Math.sin(t * 11.2) * fr * 0.06;
+    const swayMid = Math.sin(t * 5.2 + 0.9) * fr * 0.10;
+    const stretch = 1 + 0.08 * Math.sin(t * 7.4);
+    const tipY = -fr * 1.32 * stretch;
+    const baseY = fr * 0.56;
+
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.globalCompositeOperation = "lighter";
+
+    // 1. Halo ambiant doux et discret (sans shadowBlur)
+    const haloR = fr * 1.85 * (1 + 0.05 * Math.sin(t * 4.5));
+    const halo = ctx.createRadialGradient(0, -fr * 0.12, fr * 0.08, 0, -fr * 0.12, haloR);
+    halo.addColorStop(0, "rgba(255, 185, 70, 0.36)");
+    halo.addColorStop(0.45, "rgba(249, 115, 22, 0.14)");
+    halo.addColorStop(1, "rgba(249, 115, 22, 0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, -fr * 0.12, haloR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Petite flammèche latérale dansante (aspect naturel)
+    const wispSide = Math.sin(t * 4.6) >= 0 ? 1 : -1;
+    const wispTipX = wispSide * fr * 0.34 + Math.cos(t * 8.2) * fr * 0.08;
+    const wispTipY = -fr * 0.85 * stretch;
+    ctx.beginPath();
+    ctx.moveTo(wispSide * fr * 0.10, baseY * 0.72);
+    ctx.quadraticCurveTo(wispSide * fr * 0.54, fr * 0.05, wispTipX, wispTipY);
+    ctx.quadraticCurveTo(wispSide * fr * 0.22, -fr * 0.22, 0, baseY * 0.65);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(249, 115, 22, 0.52)";
+    ctx.fill();
+
+    // 3. Langue principale élancée (dégradé vertical orange -> or)
+    const outerGrad = ctx.createLinearGradient(0, baseY, 0, tipY);
+    outerGrad.addColorStop(0, "rgba(234, 88, 12, 0.88)");
+    outerGrad.addColorStop(0.42, "rgba(249, 115, 22, 0.92)");
+    outerGrad.addColorStop(0.82, "rgba(251, 191, 36, 0.82)");
+    outerGrad.addColorStop(1, "rgba(254, 240, 138, 0.40)");
+
+    ctx.beginPath();
+    ctx.moveTo(0, baseY);
+    ctx.bezierCurveTo(-fr * 0.60, fr * 0.48, -fr * 0.56, -fr * 0.22, swayTip, tipY);
+    ctx.bezierCurveTo(fr * 0.56, -fr * 0.22, fr * 0.60, fr * 0.48, 0, baseY);
+    ctx.closePath();
+    ctx.fillStyle = outerGrad;
+    ctx.fill();
+
+    // 4. Corps interne lumineux (ambre -> jaune crème)
+    const midTipY = -fr * 0.86 * stretch;
+    const innerGrad = ctx.createLinearGradient(0, baseY * 0.85, 0, midTipY);
+    innerGrad.addColorStop(0, "rgba(251, 191, 36, 0.90)");
+    innerGrad.addColorStop(0.55, "rgba(253, 224, 71, 0.95)");
+    innerGrad.addColorStop(1, "rgba(254, 249, 195, 0.85)");
+
+    ctx.beginPath();
+    ctx.moveTo(0, baseY * 0.85);
+    ctx.bezierCurveTo(-fr * 0.36, fr * 0.36, -fr * 0.33, -fr * 0.14, swayMid, midTipY);
+    ctx.bezierCurveTo(fr * 0.33, -fr * 0.14, fr * 0.36, fr * 0.36, 0, baseY * 0.85);
+    ctx.closePath();
+    ctx.fillStyle = innerGrad;
+    ctx.fill();
+
+    // 5. Cœur incandescent (blanc chaud)
+    ctx.beginPath();
+    ctx.moveTo(0, baseY * 0.68);
+    ctx.bezierCurveTo(-fr * 0.18, fr * 0.26, -fr * 0.15, -fr * 0.04, swayMid * 0.45, -fr * 0.34 * stretch);
+    ctx.bezierCurveTo(fr * 0.15, -fr * 0.04, fr * 0.18, fr * 0.26, 0, baseY * 0.68);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(255, 253, 235, 0.96)";
+    ctx.fill();
+
+    // 6. Base bleutée/cyan subtile (rappel de la combustion chaude & style NOÖRBIS)
+    ctx.beginPath();
+    ctx.ellipse(0, baseY * 0.78, fr * 0.22, fr * 0.10, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(56, 189, 248, 0.55)";
+    ctx.fill();
+
+    // 7. 5 micro-braises fines ascendantes
+    for (let i = 0; i < 5; i++) {
+      const life = (t * 0.55 + i * 0.20) % 1;
+      const ex = Math.sin(t * 3.8 + i * 2.3) * fr * (0.22 + life * 0.28);
+      const ey = fr * 0.12 - life * fr * 1.95;
+      const eAlpha = Math.sin(life * Math.PI) * 0.85;
+      ctx.fillStyle = i % 2 === 0
+        ? `rgba(254, 240, 138, ${eAlpha.toFixed(2)})`
+        : `rgba(251, 146, 60, ${eAlpha.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(ex, ey, Math.max(0.9, (1 - life) * 2.0), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
   }
 
   function spawnObstacle(id, level, speedMult) {
@@ -318,6 +833,9 @@ window.NoorbisGame = (function () {
     state.virtueTouchCooldown = 0;
     energyRegenAccumulator = 0;
     myelinEnergyAccumulator = 0;
+
+    // Aucune flamme au démarrage : elles apparaissent uniquement après avoir complété un fragment
+    state.meditationFlames = [];
 
     // Relics: 3 Fruit relics (avec pré-attribution sans doublon) + 1 Brain Bonus relic
     state.relics = [];
@@ -522,7 +1040,7 @@ window.NoorbisGame = (function () {
       return false;
     }
 
-    // Condition de victoire : toutes les reliques de Fruits collectées, tous les neurones purifiés, et toutes les pensées pures résolues
+    // Condition de victoire : toutes les reliques de Fruits collectées, tous les neurones purifiés, toutes les pensées pures résolues et toutes les flammes récupérées
     let remainingFruitRelics = 0;
     for (let i = 0; i < state.relics.length; i++) {
       if (!state.relics[i].isBrainBonus && !state.relics[i].isCollected) {
@@ -545,15 +1063,14 @@ window.NoorbisGame = (function () {
     const allNeuronsPurified =
       remainingUnpurifiedNeurons === 0 ||
       state.neuronsPurifiedCount >= state.totalNeuronsCount;
+    const allFlamesCollected =
+      !Array.isArray(state.meditationFlames) || state.meditationFlames.length === 0;
 
-    if (allFruitRelicsDone && allTargetsResolved && allNeuronsPurified) {
-      const directEnabled = appCallbacks && appCallbacks.getSettings
-        ? Boolean(appCallbacks.getSettings().directTextEnabled)
-        : false;
+    if (allFruitRelicsDone && allTargetsResolved && allNeuronsPurified && allFlamesCollected) {
       const readerModal = document.getElementById("modal-meditation-reader");
       const isReaderModalOpen = Boolean(readerModal && readerModal.classList.contains("open"));
 
-      if (state.lastCollectedMeditation && directEnabled && isReaderModalOpen) {
+      if (state.lastCollectedMeditation && isReaderModalOpen) {
         // Attend que le joueur ferme la fenêtre de méditation
         return false;
       }
@@ -1019,7 +1536,7 @@ window.NoorbisGame = (function () {
       state.isEndTargetsScoreDialogOpen ||
       state.isLevelComplete ||
       state.isGameOver ||
-      (state.lastCollectedMeditation && isReaderModalOpen && appCallbacks.getSettings().directTextEnabled)
+      (state.lastCollectedMeditation && isReaderModalOpen)
     ) {
       return;
     }
@@ -1294,6 +1811,34 @@ window.NoorbisGame = (function () {
     }
     state.activeSanctuaryFruit = currentSanctuary;
     state.sanctuaryProgress = currentSanctuaryProg;
+
+    // Flammes de feu (dévoilent la Méditation & la Prière)
+    for (let i = state.meditationFlames.length - 1; i >= 0; i--) {
+      const fl = state.meditationFlames[i];
+      const dx = state.playerX - fl.x;
+      const dy = state.playerY - fl.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (effectiveMagnet && dist < 0.55 && dist > 0.01) {
+        fl.x += (dx / dist) * 0.28 * dt;
+        fl.y += (dy / dist) * 0.28 * dt;
+      }
+
+      if (dist <= state.playerRadius + fl.radius + 0.014) {
+        state.meditationFlames.splice(i, 1);
+        A.playRelicCollected();
+        spawnBurst(fl.x, fl.y, "#F97316", 20);
+        spawnBurst(fl.x, fl.y, "#FDE047", 12);
+        state.score += 50;
+        state.lastCollectedMeditation = fl.meditation;
+        addFloatingText(fl.x, fl.y, "🔥 Méditation & Prière ! (+50 pts)", "#FBBF24");
+        if (appCallbacks && appCallbacks.onCollectMeditationFlame) {
+          appCallbacks.onCollectMeditationFlame(fl.meditation);
+        }
+        notifyUI();
+        checkLevelCompletion(appCallbacks);
+      }
+    }
 
     // Power-Ups collision & effets spéciaux propres à chacun des 13 Bonus
     for (let i = state.powerUps.length - 1; i >= 0; i--) {
@@ -1939,7 +2484,7 @@ window.NoorbisGame = (function () {
     checkLevelCompletion(appCallbacks);
   }
 
-// État visuel léger du bouclier holographique (flash d'impact & dispersion d'arc)
+  // État visuel léger du bouclier holographique (flash d'impact & dispersion d'arc)
   const shieldFxState = {
     lastShields: null,
     lastLevel: null,
@@ -2182,7 +2727,232 @@ window.NoorbisGame = (function () {
 
     ctx.restore();
   }
+  function drawCoreArchetypeObstacle(ctx, o, or, strokeHex, nowSec) {
+    ctx.save();
 
+    if (o.type === "ASTEROID") {
+      // 1. PENSÉE PARASITE (Rumination) : noyau sombre + boucles sinusoïdales entrelacées
+      const t = nowSec + o.phase;
+
+      // Halo ambiant doux violacé/bleu-nuit
+      const haloR = or * 1.45;
+      const halo = ctx.createRadialGradient(0, 0, or * 0.2, 0, 0, haloR);
+      halo.addColorStop(0, "rgba(79, 70, 229, 0.24)");
+      halo.addColorStop(0.6, "rgba(56, 189, 248, 0.10)");
+      halo.addColorStop(1, "rgba(15, 23, 42, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Noyau sombre violacé/bleu-nuit (garde l'émoji de variante très lisible)
+      const coreR = or * 0.72;
+      const coreGrad = ctx.createRadialGradient(-coreR * 0.2, -coreR * 0.2, coreR * 0.1, 0, 0, coreR);
+      coreGrad.addColorStop(0, "#1E1B4B");
+      coreGrad.addColorStop(0.7, "#0F172A");
+      coreGrad.addColorStop(1, "#090D1C");
+      ctx.fillStyle = coreGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, coreR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // 2 boucles sinusoïdales fermées en contre-rotation
+      ctx.globalCompositeOperation = "lighter";
+      const loops = [
+        { rot: t * 1.05, lobes: 3, wave: 0.16, baseR: 0.96, glow: "rgba(251, 191, 36, 0.22)", line: "rgba(253, 224, 71, 0.78)", width: 1.8 },
+        { rot: -t * 0.82, lobes: 2, wave: 0.20, baseR: 0.92, glow: "rgba(56, 189, 248, 0.20)", line: "rgba(148, 210, 235, 0.78)", width: 1.6 }
+      ];
+
+      for (let l = 0; l < loops.length; l++) {
+        const lp = loops[l];
+        ctx.save();
+        ctx.rotate(lp.rot);
+        ctx.beginPath();
+        const segs = 28;
+        for (let s = 0; s <= segs; s++) {
+          const a = (s / segs) * Math.PI * 2;
+          const r = or * (lp.baseR + lp.wave * Math.sin(a * lp.lobes + t * (2.4 + l)));
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = lp.glow;
+        ctx.lineWidth = lp.width * 2.5;
+        ctx.stroke();
+        ctx.strokeStyle = lp.line;
+        ctx.lineWidth = lp.width;
+        ctx.stroke();
+
+        // Point de rumination qui tourne en boucle sur le filament
+        const dotA = t * (l === 0 ? 2.2 : -1.9);
+        const dotR = or * (lp.baseR + lp.wave * Math.sin(dotA * lp.lobes + t * (2.4 + l)));
+        ctx.fillStyle = l === 0 ? "#FEF08A" : "#BAE6FD";
+        ctx.beginPath();
+        ctx.arc(Math.cos(dotA) * dotR, Math.sin(dotA) * dotR, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    } else if (o.type === "LASER_DRONE") {
+      // 2. FOYER D'ANGOISSE (Tension) : noyau orange-corail + pointes électriques vibrantes
+      const isAiming = (o.dashTimer || 0) > 0.62;
+      const vibFreq = isAiming ? 34 : 22;
+
+      // Halo électrique serré
+      const haloR = or * (isAiming ? 1.55 : 1.38);
+      const halo = ctx.createRadialGradient(0, 0, or * 0.15, 0, 0, haloR);
+      halo.addColorStop(0, "rgba(251, 146, 60, 0.34)");
+      halo.addColorStop(0.55, "rgba(244, 63, 94, 0.16)");
+      halo.addColorStop(1, "rgba(244, 63, 94, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 7 pointes / micro-éclairs brisés vibrants autour du noyau
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const spikes = 7;
+      const rotRad = (o.rotation * Math.PI) / 180;
+      ctx.lineJoin = "miter";
+
+      for (let k = 0; k < spikes; k++) {
+        const jitterA = Math.sin(nowSec * vibFreq + k * 2.3 + o.id) * (isAiming ? 0.14 : 0.08);
+        const jitterR = Math.cos(nowSec * (vibFreq * 0.85) + k * 1.7) * 0.12;
+        const baseA = rotRad + (k * Math.PI * 2) / spikes + jitterA;
+        const elbowA = baseA + (k % 2 === 0 ? 0.14 : -0.14);
+
+        const x0 = Math.cos(baseA) * or * 0.62;
+        const y0 = Math.sin(baseA) * or * 0.62;
+        const x1 = Math.cos(elbowA) * or * 0.92;
+        const y1 = Math.sin(elbowA) * or * 0.92;
+        const x2 = Math.cos(baseA) * or * (1.16 + jitterR);
+        const y2 = Math.sin(baseA) * or * (1.16 + jitterR);
+
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = "rgba(251, 113, 133, 0.34)";
+        ctx.lineWidth = 4.2;
+        ctx.stroke();
+
+        ctx.strokeStyle = isAiming ? "#FEF08A" : "#FDBA74";
+        ctx.lineWidth = 1.7;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Noyau nerveux anguleux (losange tendu)
+      ctx.save();
+      ctx.rotate(rotRad + Math.sin(nowSec * vibFreq) * 0.06);
+      const coreR = or * 0.72;
+      ctx.beginPath();
+      for (let s = 0; s < 4; s++) {
+        const a = (s * Math.PI) / 2;
+        const px = Math.cos(a) * coreR;
+        const py = Math.sin(a) * coreR;
+        if (s === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      const coreGrad = ctx.createRadialGradient(0, 0, coreR * 0.1, 0, 0, coreR);
+      coreGrad.addColorStop(0, "#7C2D12");
+      coreGrad.addColorStop(0.65, "#3B1018");
+      coreGrad.addColorStop(1, "#1F0A10");
+      ctx.fillStyle = coreGrad;
+      ctx.fill();
+      ctx.strokeStyle = isAiming ? "#FDE047" : (strokeHex || "#FB923C");
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.restore();
+    } else if (o.type === "PULSAR_MINE") {
+      // 3. CRISE DE PANIQUE (Impulsion) : nœud explosif rouge-magenta + couronne fracturée pulsante
+      const pulseWave = Math.sin(o.phase * 1.35);
+      const normPulse = (pulseWave + 1) * 0.5; // 0 (contraction) -> 1 (impulsion)
+      const isLunging = pulseWave > 0.72;
+      const ringScale = 0.84 + 0.24 * normPulse;
+
+      // Halo cramoisi pulsant
+      const haloR = or * (1.35 + 0.30 * normPulse);
+      const halo = ctx.createRadialGradient(0, 0, or * 0.1, 0, 0, haloR);
+      halo.addColorStop(0, `rgba(244, 63, 94, ${(0.28 + 0.22 * normPulse).toFixed(2)})`);
+      halo.addColorStop(0.55, "rgba(190, 24, 93, 0.14)");
+      halo.addColorStop(1, "rgba(190, 24, 93, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Onde de choc lumineuse lors d'un bond impulsif
+      if (isLunging) {
+        const shockProg = (pulseWave - 0.72) / 0.28; // 0 -> 1
+        const shockR = or * (1.05 + shockProg * 0.52);
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.beginPath();
+        ctx.arc(0, 0, shockR, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(251, 113, 133, ${(0.72 * (1 - shockProg * 0.65)).toFixed(2)})`;
+        ctx.lineWidth = 3.0;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, shockR, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(255, 241, 242, ${(0.85 * (1 - shockProg * 0.7)).toFixed(2)})`;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Couronne fracturée (4 segments d'anneau brisés qui se contractent et se dilatent)
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.rotate(nowSec * (isLunging ? 2.6 : 1.1) + o.id);
+      ctx.lineCap = "round";
+      const segCount = 4;
+      const segSpan = (Math.PI * 2) / segCount;
+      const gap = isLunging ? 0.52 : 0.34;
+      const crownR = or * ringScale;
+
+      for (let s = 0; s < segCount; s++) {
+        const a0 = s * segSpan + gap * 0.5;
+        const a1 = (s + 1) * segSpan - gap * 0.5;
+
+        ctx.beginPath();
+        ctx.arc(0, 0, crownR, a0, a1);
+        ctx.strokeStyle = "rgba(244, 63, 94, 0.34)";
+        ctx.lineWidth = 6.0;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, crownR, a0, a1);
+        ctx.strokeStyle = isLunging ? "#FFF1F2" : "#FB7185";
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Nœud central explosif + cœur incandescent blanc-rose
+      const coreR = or * (0.68 + 0.08 * normPulse);
+      const coreGrad = ctx.createRadialGradient(0, 0, coreR * 0.08, 0, 0, coreR);
+      coreGrad.addColorStop(0, isLunging ? "#FFF1F2" : "#FDA4AF");
+      coreGrad.addColorStop(0.35, "#E11D48");
+      coreGrad.addColorStop(0.78, "#4C0519");
+      coreGrad.addColorStop(1, "#2A0410");
+      ctx.fillStyle = coreGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, coreR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = isLunging ? "#FFE4E6" : "#F43F5E";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
   function render(appCallbacks) {
     if (!canvas || !ctx) return;
     const w = canvas.width;
@@ -2194,7 +2964,7 @@ window.NoorbisGame = (function () {
 
     ctx.clearRect(0, 0, w, h);
 
-    // 1. Deep space gradient background
+    // 1. Deep space gradient background (fixe pour éviter tout bord vide lors du screen shake)
     const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.4, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
     bgGrad.addColorStop(0, "#101935");
     bgGrad.addColorStop(0.6, "#090E22");
@@ -2205,7 +2975,17 @@ window.NoorbisGame = (function () {
     const toScreenX = (wx) => (wx - state.cameraX) * w;
     const toScreenY = (wy) => (wy - state.cameraY) * h;
 
-    // 2. Optional Tactical Grid
+    // Début du léger tremblement de caméra (monde uniquement)
+    const shake = getCameraShakeOffset(nowSec);
+    ctx.save();
+    if (shake.x !== 0 || shake.y !== 0) {
+      ctx.translate(shake.x, shake.y);
+    }
+
+    // 2. Ondes cérébrales vivantes + Fond neuro-cosmique en parallaxe (3 couches)
+    drawNeuroCosmicBackground(ctx, w, h, nowSec, state.cameraX, state.cameraY, state.levelNumber);
+
+    // 3. Optional Tactical Grid
     if (settings.showGridEnabled) {
       ctx.strokeStyle = "rgba(0, 229, 255, 0.06)";
       ctx.lineWidth = 1;
@@ -2229,19 +3009,6 @@ window.NoorbisGame = (function () {
         }
       }
     }
-
-    // 3. Twinkling Starfield
-    stars.forEach(s => {
-      const sx = toScreenX(s.x);
-      const sy = toScreenY(s.y);
-      if (sx >= -10 && sx <= w + 10 && sy >= -10 && sy <= h + 10) {
-        const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(nowSec * 1.8 + s.phase));
-        ctx.fillStyle = `rgba(248, 250, 252, ${s.alpha * twinkle})`;
-        ctx.beginPath();
-        ctx.arc(sx, sy, s.size, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    });
 
     // 4. Toroidal World Borders (0.0 to 4.0)
     const leftX = toScreenX(0.02);
@@ -2355,6 +3122,28 @@ window.NoorbisGame = (function () {
       ctx.font = "bold 12px 'Plus Jakarta Sans', sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(r.fruitName, sx, sy + rr + 16);
+    });
+
+    // 5.5 Flammes de feu (Méditation & Prière)
+    state.meditationFlames.forEach(fl => {
+      const sx = toScreenX(fl.x);
+      const sy = toScreenY(fl.y);
+      const fr = Math.max(13, Math.min(24, fl.radius * minDim));
+      if (sx < -fr * 3 || sx > w + fr * 3 || sy < -fr * 3 || sy > h + fr * 3) return;
+
+      const distPlayer = Math.hypot(fl.x - state.playerX, fl.y - state.playerY);
+      if (distPlayer <= 0.45) {
+        drawProximityInteractionLink(sx, sy, fr * 1.15, "#F97316", "🔥 FLAMME");
+      }
+
+      drawMeditationFlame(ctx, sx, sy, fr, fl.phase, nowSec);
+
+      ctx.save();
+      ctx.fillStyle = "#FDE68A";
+      ctx.font = "600 11px 'Plus Jakarta Sans', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Méditation & Prière", sx, sy + fr * 0.72 + 14);
+      ctx.restore();
     });
 
     // 6. Power-Ups
@@ -2594,58 +3383,52 @@ window.NoorbisGame = (function () {
         ctx.textAlign = "center";
         ctx.fillText("🌑 Voile d'Obscurantisme", 0, 4);
       } else {
-        // Ornements propres à chaque archétype cinématique
-        if (o.type === "DOGMATIC_PRISM") {
-          // Rails orthogonaux rigides
-          ctx.save();
-          ctx.strokeStyle = "rgba(253, 230, 138, 0.3)";
-          ctx.lineWidth = 1.2;
-          ctx.setLineDash([3, 3]);
-          ctx.beginPath();
-          ctx.moveTo(-or * 1.5, 0);
-          ctx.lineTo(or * 1.5, 0);
-          ctx.moveTo(0, -or * 1.5);
-          ctx.lineTo(0, or * 1.5);
-          ctx.stroke();
-          ctx.restore();
-        } else if (o.type === "PULSAR_MINE") {
-          // Onde de pulsation de saut
-          const pulseWave = 1 + 0.35 * Math.abs(Math.sin(o.phase * 1.2));
-          ctx.beginPath();
-          ctx.arc(0, 0, or * pulseWave, 0, Math.PI * 2);
-          ctx.strokeStyle = `${strokeHex}66`;
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-        } else if (o.type === "CONFORMISM_SWARM") {
-          // Mini-satellites grégaires autour de l'essaim
-          for (let b = 0; b < 3; b++) {
-            const ba = o.phase * 1.4 + (b * Math.PI * 2) / 3;
-            const bx = Math.cos(ba) * or * 1.35;
-            const by = Math.sin(ba) * or * 1.35;
+        if (o.type === "ASTEROID" || o.type === "LASER_DRONE" || o.type === "PULSAR_MINE") {
+          drawCoreArchetypeObstacle(ctx, o, or, strokeHex, nowSec);
+        } else {
+          // Ornements propres aux autres archétypes cinématiques
+          if (o.type === "DOGMATIC_PRISM") {
+            ctx.save();
+            ctx.strokeStyle = "rgba(253, 230, 138, 0.3)";
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([3, 3]);
             ctx.beginPath();
-            ctx.arc(bx, by, 3, 0, Math.PI * 2);
-            ctx.fillStyle = strokeHex;
-            ctx.fill();
+            ctx.moveTo(-or * 1.5, 0);
+            ctx.lineTo(or * 1.5, 0);
+            ctx.moveTo(0, -or * 1.5);
+            ctx.lineTo(0, or * 1.5);
+            ctx.stroke();
+            ctx.restore();
+          } else if (o.type === "CONFORMISM_SWARM") {
+            for (let b = 0; b < 3; b++) {
+              const ba = o.phase * 1.4 + (b * Math.PI * 2) / 3;
+              const bx = Math.cos(ba) * or * 1.35;
+              const by = Math.sin(ba) * or * 1.35;
+              ctx.beginPath();
+              ctx.arc(bx, by, 3, 0, Math.PI * 2);
+              ctx.fillStyle = strokeHex;
+              ctx.fill();
+            }
           }
-        }
 
-        ctx.rotate((o.rotation * Math.PI) / 180);
-        ctx.beginPath();
-        const sides = o.type === "DOGMATIC_PRISM" ? 3 : o.type === "LASER_DRONE" ? 4 : o.type === "NARCISSUS_MIRROR" ? 8 : 6;
-        for (let s = 0; s < sides; s++) {
-          const a = (Math.PI * 2 * s) / sides;
-          const px = Math.cos(a) * or;
-          const py = Math.sin(a) * or;
-          if (s === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
+          ctx.rotate((o.rotation * Math.PI) / 180);
+          ctx.beginPath();
+          const sides = o.type === "DOGMATIC_PRISM" ? 3 : o.type === "NARCISSUS_MIRROR" ? 8 : 6;
+          for (let s = 0; s < sides; s++) {
+            const a = (Math.PI * 2 * s) / sides;
+            const px = Math.cos(a) * or;
+            const py = Math.sin(a) * or;
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fillStyle = fillHex;
+          ctx.fill();
+          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = strokeHex;
+          ctx.stroke();
+          ctx.rotate((-o.rotation * Math.PI) / 180);
         }
-        ctx.closePath();
-        ctx.fillStyle = fillHex;
-        ctx.fill();
-        ctx.lineWidth = 2.2;
-        ctx.strokeStyle = strokeHex;
-        ctx.stroke();
-        ctx.rotate((-o.rotation * Math.PI) / 180);
 
         // Si figé dans le cristal de Maîtrise de Soi (stasisTimer > 0)
         if ((o.stasisTimer || 0) > 0) {
@@ -2847,19 +3630,7 @@ window.NoorbisGame = (function () {
     });
 
     // 11. Player Trail & "Étincelle de l'Esprit" Sphere + 13 Active PowerUp Visuals
-    state.PlayerTrail.forEach((pt, idx) => {
-      const tx = toScreenX(pt.x);
-      const ty = toScreenY(pt.y);
-      const r = state.playerRadius * minDim * (idx / state.PlayerTrail.length) * 0.85;
-      ctx.beginPath();
-      ctx.arc(tx, ty, r, 0, Math.PI * 2);
-      ctx.fillStyle = state.speedBoostTimer > 0
-        ? "rgba(251, 191, 36, 0.36)"
-        : state.myelinTimer > 0
-          ? "rgba(16, 185, 129, 0.34)"
-          : `${sphereColor.primaryHex}33`;
-      ctx.fill();
-    });
+    drawEnergyRibbonTrail(ctx, toScreenX, toScreenY, minDim, sphereColor, nowSec);
 
     const px = toScreenX(state.playerX);
     const py = toScreenY(state.playerY);
@@ -2928,15 +3699,61 @@ window.NoorbisGame = (function () {
       ctx.stroke();
     }
 
-    // Sphere glow & core
-    const pGrad = ctx.createRadialGradient(px, py, 2, px, py, pr * 1.7);
-    pGrad.addColorStop(0, "#FFFFFF");
-    pGrad.addColorStop(0.45, sphereColor.primaryHex);
-    pGrad.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = pGrad;
+    // Discret halo lumineux supplémentaire sur le cœur de la sphère
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const corePulse = 1 + 0.08 * Math.sin(nowSec * 3.8);
+    const coreHaloR = pr * 1.15 * corePulse;
+    const coreGrad = ctx.createRadialGradient(px, py, 0, px, py, coreHaloR);
+    coreGrad.addColorStop(0, "rgba(255, 255, 255, 0.55)");
+    coreGrad.addColorStop(0.38, "rgba(224, 247, 255, 0.22)");
+    coreGrad.addColorStop(1, "rgba(0, 229, 255, 0)");
+    ctx.fillStyle = coreGrad;
     ctx.beginPath();
-    ctx.arc(px, py, pr * 1.7, 0, Math.PI * 2);
+    ctx.arc(px, py, coreHaloR, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+
+    // Flèche indicatrice orange autour de la sphère vers chaque Flamme de feu active
+    if (Array.isArray(state.meditationFlames) && state.meditationFlames.length > 0) {
+      state.meditationFlames.forEach(fl => {
+        const fx = toScreenX(fl.x);
+        const fy = toScreenY(fl.y);
+        const distPlayer = Math.hypot(fl.x - state.playerX, fl.y - state.playerY);
+        if (distPlayer <= 0.10) return;
+
+        const ang = Math.atan2(fy - py, fx - px);
+        const pulse = 1 + 0.14 * Math.sin(nowSec * 6.5 + fl.phase);
+        const guideDist = pr * 2.75 + Math.sin(nowSec * 6.5 + fl.phase) * 4;
+        const gx = px + Math.cos(ang) * guideDist;
+        const gy = py + Math.sin(ang) * guideDist;
+
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.rotate(ang);
+        ctx.scale(pulse, pulse);
+
+        // Halo orangé lumineux
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(249, 115, 22, 0.34)";
+        ctx.fill();
+
+        // Flèche brillante orange & or
+        ctx.beginPath();
+        ctx.moveTo(14, 0);
+        ctx.lineTo(-8, -9);
+        ctx.lineTo(-3, 0);
+        ctx.lineTo(-8, 9);
+        ctx.closePath();
+        ctx.fillStyle = "#F97316";
+        ctx.fill();
+        ctx.strokeStyle = "#FEF08A";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
 
     // Prompt if nearby infected neuron & enough energy
     if (state.nearbyTargetNeuronId !== null && state.purificationEnergy >= 10) {
@@ -2986,7 +3803,10 @@ window.NoorbisGame = (function () {
       ctx.restore();
     });
 
-    // 13. Off-Screen Radar Edge Beacons for uncollected Relics
+    // Fin du tremblement de caméra (monde)
+    ctx.restore();
+
+    // 13. Off-Screen Radar Edge Beacons for uncollected Relics & Flames
     if (!state.isObscurantismActive) {
       state.relics.forEach(r => {
         if (r.isCollected) return;
@@ -3001,6 +3821,31 @@ window.NoorbisGame = (function () {
           ctx.arc(bx, by, 10, 0, Math.PI * 2);
           ctx.fillStyle = r.isBrainBonus ? "#F43F5E" : "#F59E0B";
           ctx.fill();
+          ctx.restore();
+        }
+      });
+
+      state.meditationFlames.forEach(fl => {
+        const sx = toScreenX(fl.x);
+        const sy = toScreenY(fl.y);
+        if (sx < 0 || sx > w || sy < 0 || sy > h) {
+          const angle = Math.atan2(sy - h / 2, sx - w / 2);
+          const bx = Math.max(24, Math.min(w - 24, w / 2 + Math.cos(angle) * (w / 2 - 26)));
+          const by = Math.max(84, Math.min(h - 24, h / 2 + Math.sin(angle) * (h / 2 - 26)));
+          const pulse = 1 + 0.14 * Math.sin(nowSec * 6);
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(bx, by, 12 * pulse, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(249, 115, 22, 0.35)";
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(bx, by, 9, 0, Math.PI * 2);
+          ctx.fillStyle = "#F97316";
+          ctx.fill();
+          ctx.font = "11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("🔥", bx, by);
           ctx.restore();
         }
       });
@@ -3042,6 +3887,20 @@ window.NoorbisGame = (function () {
           ctx.fillStyle = r.isBrainBonus ? "#F43F5E" : "#F59E0B";
           ctx.beginPath();
           ctx.arc(mapX + (r.x / WORLD_SIZE) * mapSize, mapY + (r.y / WORLD_SIZE) * mapSize, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Flammes de feu sur la mini-carte
+        state.meditationFlames.forEach(fl => {
+          const fx = mapX + (fl.x / WORLD_SIZE) * mapSize;
+          const fy = mapY + (fl.y / WORLD_SIZE) * mapSize;
+          ctx.fillStyle = "#F97316";
+          ctx.beginPath();
+          ctx.arc(fx, fy, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#FEF08A";
+          ctx.beginPath();
+          ctx.arc(fx, fy, 2.1, 0, Math.PI * 2);
           ctx.fill();
         });
 
@@ -3341,6 +4200,7 @@ window.NoorbisGame = (function () {
   return {
     state,
     initLevel,
+    spawnMeditationFlame,
     bindCanvasEvents,
     startLoop,
     getAvailableVirtues,
