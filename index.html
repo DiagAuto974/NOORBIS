@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>NOÖRBIS — Odyssée spatiale & méditative</title>
-  <meta name="description" content="Embarquez dans une aventure neuro-cosmique apaisante : 135 secteurs à explorer et 810 méditations à découvrir gratuitement sur votre navigateur." />
+  <title>NOÖRBIS — Odyssée neuro-cosmique & lucidité mentale</title>
+  <meta name="description" content="Embarquez dans une aventure neuro-cosmique apaisante : 135 secteurs à explorer, 135 pièges cognitifs à déjouer et leurs Paroles Bouclier gratuitement sur votre navigateur." />
 
   <!-- Aperçu pour Telegram, WhatsApp et réseaux sociaux -->
   <meta property="og:site_name" content="NOÖRBIS" />
-  <meta property="og:title" content="NOÖRBIS — Odyssée spatiale & méditative" />
-  <meta property="og:description" content="Embarquez dans une aventure neuro-cosmique apaisante : 135 secteurs à explorer et 810 méditations à découvrir gratuitement sur votre navigateur." />
+  <meta property="og:title" content="NOÖRBIS — Odyssée neuro-cosmique & lucidité mentale" />
+  <meta property="og:description" content="Embarquez dans une aventure neuro-cosmique apaisante : 135 secteurs à explorer, 135 pièges cognitifs à déjouer et leurs Paroles Bouclier gratuitement sur votre navigateur." />
   <meta property="og:url" content="https://noorbis.com/" />
   <meta property="og:type" content="website" />
   <link rel="manifest" href="manifest.json" />
@@ -140,7 +140,7 @@
 
               <canvas id="hangar-sphere-canvas" width="160" height="160"></canvas>
               <h1 class="hero-title">NOÖRBIS</h1>
-              <p id="hero-sphere-subtitle" class="hero-subtitle">Ajustez votre fréquence et rétablissez l'harmonie du sanctuaires.</p>
+              <p id="hero-sphere-subtitle" class="hero-subtitle">Ajustez votre fréquence, déjouez les pièges et forgez vos Paroles Bouclier.</p>
 
               <div class="stat-badges-row">
                 <div class="stat-badge">
@@ -148,11 +148,11 @@
                   <span class="stat-badge-label">POINTS</span>
                 </div>
                 <div class="stat-badge">
-                  <span id="stat-meditations" class="stat-badge-value" style="color:var(--emerald)">0 / 810</span>
-                  <span class="stat-badge-label">MÉDITATIONS</span>
+                  <span id="stat-meditations" class="stat-badge-value" style="color:var(--emerald)">0 / 135</span>
+                  <span class="stat-badge-label">🛡️ PIÈGES</span>
                 </div>
                 <div class="stat-badge">
-                  <span id="stat-brain" class="stat-badge-value" style="color:var(--rose)">0 / 72</span>
+                  <span id="stat-brain" class="stat-badge-value" style="color:var(--rose)">0 / 135</span>
                   <span class="stat-badge-label">🧠 CERVEAU</span>
                 </div>
                 <div class="stat-badge">
@@ -218,7 +218,7 @@
             </div>
             <div class="hud-right">
               <div class="hud-metric">
-                <div id="hud-relics-val" class="hud-metric-val" style="color:var(--gold)">0/3 + 🧠</div>
+                <div id="hud-relics-val" class="hud-metric-val" style="color:var(--gold)">0/1 + 🧠</div>
                 <div class="hud-metric-lbl">Reliques</div>
               </div>
               <div class="hud-metric">
@@ -235,26 +235,26 @@
       <section id="view-inventory" class="screen-view">
         <div class="content-column">
           <div>
-            <h1 class="hero-title">Inventaire des Méditations</h1>
-            <p class="hero-subtitle">Textes bibliques et fragments Cerveau recueillis dans les secteurs</p>
+            <h1 class="hero-title">Inventaire de Lucidité</h1>
+            <p class="hero-subtitle">135 Situations-Pièges (Décodage & Parole Bouclier) et 135 fragments Cerveau recueillis</p>
           </div>
 
           <div class="progress-card">
             <div style="display:flex;justify-content:space-between;align-items:center">
-              <span style="font-weight:700;font-size:14px">Progression de la Matrice (9 Fruits × 15 Situations)</span>
-              <span id="inv-progress-count" style="font-family:var(--font-display);font-weight:700;color:var(--cyan)">0 / 810</span>
+              <span style="font-weight:700;font-size:14px">Progression des Fiches (135 Pièges & Paroles Bouclier)</span>
+              <span id="inv-progress-count" style="font-family:var(--font-display);font-weight:700;color:var(--cyan)">0 / 135</span>
             </div>
             <div class="progress-track">
               <div id="inv-progress-fill" class="progress-fill" style="width:0%"></div>
             </div>
             <div id="inv-brain-badge" style="font-size:12.5px;font-weight:700;color:var(--rose)">
-              🧠 Bonus Cerveau (Pensée libre & Droit) : 0 / 72
+              🧠 Bonus Cerveau (Pensée libre & Droit) : 0 / 135
             </div>
           </div>
 
           <div class="search-input-wrap">
             <span class="search-icon-left">🔍</span>
-            <input id="inv-search-input" type="text" class="search-input" placeholder="Rechercher par mot-clé, verset, droit, fruit..." />
+            <input id="inv-search-input" type="text" class="search-input" placeholder="Rechercher un piège, décodage, parole bouclier, droit..." />
             <button id="inv-search-clear" class="search-clear-btn" title="Effacer">✕</button>
           </div>
 
@@ -293,7 +293,7 @@
         <span class="brand-pill" style="margin:0 auto">🌌 NOÖRBIS</span>
         <h2 class="hero-title" style="font-size:clamp(26px, 5vw, 38px);margin-top:4px;letter-spacing:0.06em">NOÖRBIS</h2>
         <p id="launch-sector-subtitle" style="font-size:13.5px;color:var(--nebula-gray);line-height:1.5;max-width:420px;margin:0 auto">
-          Plongez en plein écran dans les 135 secteurs spatiaux, harmonisez les reliques et protégez les pensées pures.
+          Plongez en plein écran dans les 135 secteurs spatiaux, démasquez les pièges, allumez la Flamme et forgez votre Parole Bouclier.
         </p>
         <div style="display:flex;flex-direction:column;gap:10px;width:100%;margin-top:8px;">
           <button id="btn-launch-start" class="btn btn-primary btn-launch-main astro-touch" data-glow="#00E5FF" style="width:100%;">
@@ -476,8 +476,8 @@
 
         <div class="setting-row">
           <div>
-            <div style="font-weight:700;font-size:13.5px">Affichage Direct des Méditations</div>
-            <div style="font-size:11.5px;color:var(--nebula-gray)">Ouvrir le texte dès qu'une relique est harmonisée</div>
+            <div style="font-weight:700;font-size:13.5px">Affichage Direct des Fiches</div>
+            <div style="font-size:11.5px;color:var(--nebula-gray)">Ouvrir la fiche dès qu'une relique, flamme ou bouclier est recueilli</div>
           </div>
           <input id="chk-direct-text" type="checkbox" class="switch-input" checked />
         </div>
@@ -493,7 +493,7 @@
         <div class="setting-row">
           <div>
             <div style="font-weight:700;font-size:13.5px">Tri Chronologique Croissant (Inventaire)</div>
-            <div style="font-size:11.5px;color:var(--nebula-gray)">Afficher les textes les plus anciens en premier</div>
+            <div style="font-size:11.5px;color:var(--nebula-gray)">Afficher les fiches les plus anciennes en premier</div>
           </div>
           <input id="chk-sort-asc" type="checkbox" class="switch-input" />
         </div>
