@@ -22,6 +22,8 @@
     claimedShareIds: [],
     unlockedFlameMedIds: [],
     pendingFlameMedIds: [],
+    unlockedShieldMedIds: [],
+    pendingShieldMedIds: [],
     hangarFilter: "ALL", // ALL, MILESTONES, UNCOMPLETED
     inventorySearch: "",
     inventoryFilter: null, // null, "__BRAIN__", or fruit name
@@ -46,7 +48,9 @@
     const uniqueList = [];
     for (let i = 0; i < appState.collectedItems.length; i++) {
       const item = appState.collectedItems[i];
-      if (item && typeof item.id === "number" && !seenIds.has(item.id)) {
+      const isValidId = item && typeof item.id === "number" &&
+        ((item.id >= 1 && item.id <= 135) || (item.id >= 1001 && item.id <= 1135));
+      if (isValidId && !seenIds.has(item.id)) {
         seenIds.add(item.id);
         uniqueList.push(item);
       }
@@ -56,11 +60,13 @@
 
   function loadState() {
     let hasUnlockedFlameField = false;
+    let hasUnlockedShieldField = false;
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         hasUnlockedFlameField = Array.isArray(parsed.unlockedFlameMedIds);
+        hasUnlockedShieldField = Array.isArray(parsed.unlockedShieldMedIds);
         Object.assign(appState, parsed);
         if (parsed.settings) {
           appState.settings = Object.assign({}, appState.settings, parsed.settings);
@@ -71,8 +77,15 @@
     if (!hasUnlockedFlameField) {
       appState.unlockedFlameMedIds = appState.collectedItems.map(i => i.id);
     }
+    if (!hasUnlockedShieldField) {
+      appState.unlockedShieldMedIds = Array.isArray(appState.unlockedFlameMedIds)
+        ? [...appState.unlockedFlameMedIds]
+        : appState.collectedItems.map(i => i.id);
+    }
     if (!Array.isArray(appState.unlockedFlameMedIds)) appState.unlockedFlameMedIds = [];
     if (!Array.isArray(appState.pendingFlameMedIds)) appState.pendingFlameMedIds = [];
+    if (!Array.isArray(appState.unlockedShieldMedIds)) appState.unlockedShieldMedIds = [];
+    if (!Array.isArray(appState.pendingShieldMedIds)) appState.pendingShieldMedIds = [];
 
     // Si les 135 niveaux avaient été débloqués d'un coup sans avoir complété les secteurs précédents, recalculer selon la progression réelle
     let maxCompletedLvl = 0;
@@ -147,16 +160,47 @@
         };
       }
 
-      const isBrain = med.id >= 1001 && med.id <= 1072;
-      if (isBrain || appState.settings.directTextEnabled === false) {
+      const isBrain = med.id >= 1001 && med.id <= 1135;
+      if (isBrain && G && G.state && G.state.levelNumber) {
+        const lvl = G.state.levelNumber;
+        const prevRec = appState.levelRecords[lvl] || {
+          isCompleted: false,
+          bestScore: 0,
+          collectedCount: 0,
+          brainBonusCollected: false
+        };
+        appState.levelRecords[lvl] = {
+          ...prevRec,
+          brainBonusCollected: true
+        };
+      }
+      if (isBrain) {
         if (!appState.unlockedFlameMedIds.includes(med.id)) {
           appState.unlockedFlameMedIds.push(med.id);
         }
+        if (!appState.unlockedShieldMedIds.includes(med.id)) {
+          appState.unlockedShieldMedIds.push(med.id);
+        }
+        saveState();
+        if (appState.settings.directTextEnabled !== false) {
+          openDirectMeditationModal(med, true, "FRAGMENT");
+        }
+        return;
       }
-      saveState();
 
+      saveState();
       if (appState.settings.directTextEnabled !== false) {
         openDirectMeditationModal(med, true, "FRAGMENT");
+      } else {
+        // Mode rapide sans fenêtre : on enchaîne quand même la quête 3 étapes sur la carte
+        if (!appState.unlockedFlameMedIds.includes(med.id) && !appState.pendingFlameMedIds.includes(med.id)) {
+          appState.pendingFlameMedIds.push(med.id);
+          saveState();
+        }
+        if (G && typeof G.spawnMeditationFlame === "function") {
+          G.spawnMeditationFlame(med);
+        }
+        showToast("🔥 Flamme du Décodage allumée sur la carte !");
       }
     },
     onCollectMeditationFlame: (rawMed) => {
@@ -166,8 +210,36 @@
         appState.unlockedFlameMedIds.push(med.id);
       }
       appState.pendingFlameMedIds = appState.pendingFlameMedIds.filter(id => id !== med.id);
+      if (!appState.unlockedShieldMedIds.includes(med.id) && !appState.pendingShieldMedIds.includes(med.id)) {
+        appState.pendingShieldMedIds.push(med.id);
+      }
+      if (G && typeof G.spawnShieldWord === "function") {
+        G.spawnShieldWord(med);
+      }
       saveState();
-      openDirectMeditationModal(med, true, "FLAME");
+      if (appState.settings.directTextEnabled !== false) {
+        openDirectMeditationModal(med, true, "FLAME");
+      } else {
+        showToast("🛡️ Un Bouclier (Parole Bouclier) est apparu sur la carte !");
+      }
+    },
+    onCollectShieldWord: (rawMed) => {
+      if (!rawMed || typeof rawMed.id !== "number") return;
+      const med = C && typeof C.enrichMeditation === "function" ? C.enrichMeditation(rawMed) : rawMed;
+      if (!appState.unlockedFlameMedIds.includes(med.id)) {
+        appState.unlockedFlameMedIds.push(med.id);
+      }
+      if (!appState.unlockedShieldMedIds.includes(med.id)) {
+        appState.unlockedShieldMedIds.push(med.id);
+      }
+      appState.pendingFlameMedIds = appState.pendingFlameMedIds.filter(id => id !== med.id);
+      appState.pendingShieldMedIds = appState.pendingShieldMedIds.filter(id => id !== med.id);
+      saveState();
+      if (appState.settings.directTextEnabled !== false) {
+        openDirectMeditationModal(med, true, "SHIELD");
+      } else {
+        showToast("🛡️ Parole Bouclier recueillie (+50 pts & Aura de Paix 4s) !");
+      }
     },
     onPositiveThoughtEarned: (delta) => {
       const oldMax = appState.maxShields;
@@ -223,8 +295,8 @@
   // ==========================================================================
   function renderHangar() {
     const sphereColor = getSphereColor();
-    const brainCount = appState.collectedItems.filter(i => i.id >= 1001 && i.id <= 1072).length;
-    const fruitMedCount = appState.collectedItems.filter(i => i.id < 1001).length;
+    const brainCount = appState.collectedItems.filter(i => i.id >= 1001 && i.id <= 1135).length;
+    const fruitMedCount = appState.collectedItems.filter(i => i.id >= 1 && i.id <= 135).length;
     const totalCollectedCount = appState.collectedItems.length;
 
     const heroCard = document.getElementById("hero-banner-card");
@@ -239,8 +311,8 @@
     const statLevel = document.getElementById("stat-level");
 
     if (statScore) statScore.textContent = appState.totalScore;
-    if (statMeds) statMeds.textContent = `${fruitMedCount} / 810`;
-    if (statBrain) statBrain.textContent = `${brainCount} / 72`;
+    if (statMeds) statMeds.textContent = `${fruitMedCount} / 135`;
+    if (statBrain) statBrain.textContent = `${brainCount} / 135`;
     if (statLevel) statLevel.textContent = `#${appState.unlockedLevel} / 135`;
 
     const lblQuickPlay = document.getElementById("lbl-hero-quick-play");
@@ -320,10 +392,11 @@
         card.style.setProperty("--touch-glow", isCompleted ? "#34D399" : sphereColor.primaryHex);
       }
 
-      const fruitsHtml = sector.fruits.map(f => {
-        const hasCollectedFruit = isCompleted || appState.collectedItems.some(item => item.fruit === f);
-        return `<span class="mini-tag ${hasCollectedFruit ? "done" : ""}" data-sector-fruit="${f}" style="${hasCollectedFruit ? "cursor:pointer" : ""}" title="${hasCollectedFruit ? "Cliquez pour ouvrir ce fragment" : ""}">${hasCollectedFruit ? "✓ " : "✦ "}${f}</span>`;
-      }).join("");
+      const sectorTrap = typeof C.getTrapForLevel === "function" ? C.getTrapForLevel(sector.levelNumber) : null;
+      const trapId = sectorTrap ? sectorTrap.id : sector.levelNumber;
+      const hasCollectedTrap = isCompleted || collectedIds.has(trapId);
+      const trapFruitLabel = sector.fruits[0] || (sectorTrap ? sectorTrap.fruit : "La paix");
+      const fruitsHtml = `<span class="mini-tag ${hasCollectedTrap ? "done" : ""}" data-sector-trap="${trapId}" style="${hasCollectedTrap ? "cursor:pointer" : ""}" title="${hasCollectedTrap ? "Cliquez pour ouvrir cette fiche" : ""}">${hasCollectedTrap ? "✓ " : "⚠️ "}Piège #${sector.levelNumber} • ${trapFruitLabel}</span>`;
 
       const brainHtml = `<span class="mini-tag ${isBrainDone ? "done" : "brain"}" data-sector-brain="${isBrainDone ? brainFrag.id : ""}" style="${isBrainDone ? "cursor:pointer" : ""}" title="${isBrainDone ? "Cliquez pour ouvrir ce fragment bonus" : ""}">🧠 ${isBrainDone ? "✓ Bonus recueilli" : "Bonus"}</span>`;
       const milestoneHtml = isMilestone ? `<span class="mini-tag milestone">★ Palier Nouveauté</span>` : "";
@@ -353,25 +426,21 @@
         ${isUnlocked ? `<div class="level-play-icon astro-touch" style="${playBtnStyle}">▶</div>` : ""}
       `;
 
-      // Permettre d'ouvrir directement les fragments récupérés d'un secteur harmonisé en cliquant sur leurs badges
-      card.querySelectorAll("[data-sector-fruit]").forEach(tagEl => {
-        const fruitName = tagEl.getAttribute("data-sector-fruit");
-        const hasCollectedFruit = isCompleted || appState.collectedItems.some(item => item.fruit === fruitName);
-        if (hasCollectedFruit) {
-          tagEl.addEventListener("click", (e) => {
-            e.stopPropagation();
-            A.playClick();
-            const found = appState.collectedItems.find(
-              item => item.fruit === fruitName && item.situation === sector.subtitle
-            ) || appState.collectedItems.find(
-              item => item.fruit === fruitName
-            ) || C.getNextMeditationForFruit(fruitName, null, sector.levelNumber);
-            if (found) {
-              openDirectMeditationModal(found, false);
-            }
-          });
-        }
-      });
+      // Permettre d'ouvrir directement la fiche Situation-Piège d'un secteur harmonisé en cliquant sur son badge
+      const trapTagEl = card.querySelector("[data-sector-trap]");
+      if (trapTagEl && hasCollectedTrap) {
+        trapTagEl.addEventListener("click", (e) => {
+          e.stopPropagation();
+          A.playClick();
+          const found =
+            appState.collectedItems.find(item => item.id === trapId) ||
+            (typeof C.getTrapForLevel === "function" ? C.getTrapForLevel(sector.levelNumber) : null) ||
+            C.getMeditationById(trapId);
+          if (found) {
+            openDirectMeditationModal(found, false);
+          }
+        });
+      }
 
       const brainTagEl = card.querySelector("[data-sector-brain]");
       if (brainTagEl && isBrainDone) {
@@ -449,6 +518,8 @@
   // ==========================================================================
   let lastShieldsHtml = "";
   let lastBannersHtml = "";
+  const activeBannerTimestamps = {};
+  let bannerHideTimer = null;
 
   function updateGameHUD() {
     const s = G.state;
@@ -502,7 +573,8 @@
 
     const relicsVal = document.getElementById("hud-relics-val");
     if (relicsVal) {
-      const nextRelicsText = `${s.collectedCount}/3 ${s.isBrainBonusCollected ? "+ 🧠✓" : "+ 🧠"}`;
+      const totalRelics = s.totalFruitRelicsCount || 1;
+      const nextRelicsText = `${s.collectedCount}/${totalRelics} ${s.isBrainBonusCollected ? "+ 🧠✓" : "+ 🧠"}`;
       if (relicsVal.textContent !== nextRelicsText) {
         relicsVal.textContent = nextRelicsText;
       }
@@ -517,39 +589,120 @@
     }
 
     // Active status banners (Flames, Sanctuary, Mire, Obscurantism, Active PowerUps)
+    // Active status banners (affichés 2 secondes puis masqués automatiquement)
     const bannerContainer = document.getElementById("hud-banners");
     if (bannerContainer) {
-      const banners = [];
+      const now = Date.now();
+      const BANNER_DURATION_MS = 2000;
+      const candidates = [];
+
+      if (s.isVirtueMenuOpen) {
+        candidates.push({
+          key: "virtue_menu",
+          html: `<div class="hud-sub-banner" style="color:#00E5FF;border-color:#00E5FF">⏳ Choix de Vertu : ennemis au ralenti</div>`
+        });
+      }
       if (Array.isArray(s.meditationFlames) && s.meditationFlames.length > 0) {
         const nFlames = s.meditationFlames.length;
-        banners.push(`<div class="hud-sub-banner" style="color:#FBBF24;border-color:#F97316">🔥 ${nFlames > 1 ? `${nFlames} flammes de feu actives` : "Flamme de feu apparue"} : rejoignez-la sur la carte pour dévoiler la Méditation et la Prière</div>`);
+        candidates.push({
+          key: `flames_${nFlames}`,
+          html: `<div class="hud-sub-banner" style="color:#FBBF24;border-color:#F97316">🔥 Flamme du Décodage apparue : suivez la flèche orange !</div>`
+        });
+      }
+      if (Array.isArray(s.meditationShields) && s.meditationShields.length > 0) {
+        const nShields = s.meditationShields.length;
+        candidates.push({
+          key: `shields_${nShields}`,
+          html: `<div class="hud-sub-banner" style="color:#34D399;border-color:#10B981">🛡️ Parole Bouclier apparue : suivez la flèche verte !</div>`
+        });
       }
       if (s.activeSanctuaryFruit) {
-        banners.push(`<div class="hud-sub-banner" style="color:#10B981;border-color:#10B981">🕊️ Sanctuaire : ${s.activeSanctuaryFruit} (${Math.round(s.sanctuaryProgress * 100)}%) — Zone Protégée</div>`);
+        candidates.push({
+          key: `sanctuary_${s.activeSanctuaryFruit}`,
+          html: `<div class="hud-sub-banner" style="color:#10B981;border-color:#10B981">🕊️ Sanctuaire : ${s.activeSanctuaryFruit} (${Math.round(s.sanctuaryProgress * 100)}%) — Zone Protégée</div>`
+        });
       }
       if (s.peaceAuraTimer > 0) {
-        banners.push(`<div class="hud-sub-banner" style="color:#10B981;border-color:#10B981">🛡️ Pensée Ancrée : Aura de Paix (${Math.ceil(s.peaceAuraTimer)}s)</div>`);
+        candidates.push({
+          key: "peace_aura",
+          html: `<div class="hud-sub-banner" style="color:#10B981;border-color:#10B981">🛡️ Pensée Ancrée : Aura de Paix (${Math.ceil(s.peaceAuraTimer)}s)</div>`
+        });
       }
       if (s.plenitudeTimer > 0) {
-        banners.push(`<div class="hud-sub-banner" style="color:#FBBF24;border-color:#FBBF24">👑 Arche de Plénitude Active (${Math.ceil(s.plenitudeTimer)}s)</div>`);
+        candidates.push({
+          key: "plenitude",
+          html: `<div class="hud-sub-banner" style="color:#FBBF24;border-color:#FBBF24">👑 Arche de Plénitude Active (${Math.ceil(s.plenitudeTimer)}s)</div>`
+        });
       } else {
         if (s.shieldBarrierTimer > 0) {
-          banners.push(`<div class="hud-sub-banner" style="color:#38BDF8;border-color:#38BDF8">🛡️ Bouclier de la Foi : Répulsion (${Math.ceil(s.shieldBarrierTimer)}s)</div>`);
+          candidates.push({
+            key: "shield_barrier",
+            html: `<div class="hud-sub-banner" style="color:#38BDF8;border-color:#38BDF8">🛡️ Bouclier de la Foi : Répulsion (${Math.ceil(s.shieldBarrierTimer)}s)</div>`
+          });
         }
         if (s.freeWillTimer > 0) {
-          banners.push(`<div class="hud-sub-banner" style="color:#F472B6;border-color:#F472B6">🗽 Égide du Libre Arbitre : Conversion (${Math.ceil(s.freeWillTimer)}s)</div>`);
+          candidates.push({
+            key: "free_will",
+            html: `<div class="hud-sub-banner" style="color:#F472B6;border-color:#F472B6">🗽 Égide du Libre Arbitre : Conversion (${Math.ceil(s.freeWillTimer)}s)</div>`
+          });
         }
         if (s.phaseShiftTimer > 0) {
-          banners.push(`<div class="hud-sub-banner" style="color:#C084FC;border-color:#C084FC">🌌 Déphasage Contemplatif (${Math.ceil(s.phaseShiftTimer)}s)</div>`);
+          candidates.push({
+            key: "phase_shift",
+            html: `<div class="hud-sub-banner" style="color:#C084FC;border-color:#C084FC">🌌 Déphasage Contemplatif (${Math.ceil(s.phaseShiftTimer)}s)</div>`
+          });
         }
       }
       if (s.isInMentalMire) {
-        banners.push(`<div class="hud-sub-banner" style="color:#A3E635;border-color:#A3E635">🕸️ Marécage Mental : Vitesse réduite</div>`);
+        candidates.push({
+          key: "mental_mire",
+          html: `<div class="hud-sub-banner" style="color:#A3E635;border-color:#A3E635">🕸️ Marécage Mental : Vitesse réduite</div>`
+        });
       }
       if (G.canOpenVirtueMenu()) {
-        banners.push(`<div class="hud-sub-banner" style="color:#00E5FF;border-color:#00E5FF;cursor:pointer" id="banner-open-remedy">✨ Neurone corrompu proche : Touchez le neurone ou cliquez ici pour projeter une Vertu (0%, 50% ou 100%)</div>`);
+        candidates.push({
+          key: "nearby_neuron",
+          html: `<div class="hud-sub-banner" style="color:#00E5FF;border-color:#00E5FF;cursor:pointer" id="banner-open-remedy">✨ Neurone corrompu proche : Purifier le neurone</div>`
+        });
       }
-      const nextBannersHtml = banners.join("");
+
+      // Réinitialiser les clés inactives pour qu'elles puissent réapparaître lors d'un nouvel événement
+      const activeKeys = new Set(candidates.map(c => c.key));
+      Object.keys(activeBannerTimestamps).forEach(k => {
+        if (!activeKeys.has(k)) {
+          delete activeBannerTimestamps[k];
+        }
+      });
+
+      // Conserver uniquement les bandeaux apparus depuis moins de 2 secondes
+      const visibleBanners = [];
+      let nextExpireMs = Infinity;
+      candidates.forEach(c => {
+        if (!activeBannerTimestamps[c.key]) {
+          activeBannerTimestamps[c.key] = now;
+        }
+        const elapsed = now - activeBannerTimestamps[c.key];
+        const remaining = BANNER_DURATION_MS - elapsed;
+        if (remaining > 0) {
+          visibleBanners.push(c.html);
+          if (remaining < nextExpireMs) {
+            nextExpireMs = remaining;
+          }
+        }
+      });
+
+      if (bannerHideTimer) {
+        clearTimeout(bannerHideTimer);
+        bannerHideTimer = null;
+      }
+      if (nextExpireMs < Infinity) {
+        bannerHideTimer = setTimeout(() => {
+          bannerHideTimer = null;
+          updateGameHUD();
+        }, Math.max(50, nextExpireMs + 20));
+      }
+
+      const nextBannersHtml = visibleBanners.join("");
       if (nextBannersHtml !== lastBannersHtml) {
         lastBannersHtml = nextBannersHtml;
         bannerContainer.innerHTML = nextBannersHtml;
@@ -589,13 +742,114 @@
       }
     }
 
-    // 2. Virtue Remedy Modal (Roue circulaire épurée, s'ouvre seulement si la vertu se trouve dans la liste)
+    // 2. Virtue Remedy Modal (Roue circulaire avec compteur temporel de 5s sur chaque vertu)
     const virtueModal = document.getElementById("modal-virtue-remedy");
     if (virtueModal) {
+      if (!document.getElementById("noorbis-virtue-cooldown-style")) {
+        const st = document.createElement("style");
+        st.id = "noorbis-virtue-cooldown-style";
+        st.textContent = `
+          .virtue-option-btn {
+            overflow: hidden !important;
+          }
+          .virtue-option-btn.is-cooldown {
+            filter: grayscale(0.75);
+            box-shadow: none !important;
+            cursor: not-allowed;
+          }
+          .virtue-option-btn.is-cooldown .virtue-orb-emoji,
+          .virtue-option-btn.is-cooldown .virtue-orb-label {
+            opacity: 0.35;
+          }
+          .virtue-cd-pie {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 2;
+          }
+          .virtue-cd-ring {
+            position: absolute;
+            inset: -2px;
+            width: calc(100% + 4px);
+            height: calc(100% + 4px);
+            transform: rotate(-90deg);
+            pointer-events: none;
+            z-index: 3;
+          }
+          .virtue-cd-ring circle {
+            fill: none;
+            stroke-width: 3.5;
+            stroke-linecap: round;
+          }
+          .virtue-cd-timer {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-display, 'Orbitron', sans-serif);
+            font-size: 13px;
+            font-weight: 800;
+            color: #F8FAFC;
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
+            pointer-events: none;
+            z-index: 4;
+          }
+        `;
+        document.head.appendChild(st);
+      }
+
       if (s.isVirtueMenuOpen && !G.canOpenVirtueMenu()) {
         s.isVirtueMenuOpen = false;
       }
       virtueModal.classList.toggle("open", Boolean(s.isVirtueMenuOpen));
+
+      const remList = document.getElementById("virtue-options-list");
+      const updateVirtueCooldownVisuals = () => {
+        if (!remList) return;
+        const maxCd = typeof G.getVirtueCooldownDuration === "function" ? G.getVirtueCooldownDuration() : 5.0;
+        const circumference = 2 * Math.PI * 29;
+        remList.querySelectorAll("[data-remedy-id]").forEach(btn => {
+          const remId = btn.getAttribute("data-remedy-id");
+          const baseColor = btn.getAttribute("data-glow") || "#00E5FF";
+          const remaining = typeof G.getVirtueCooldownRemaining === "function"
+            ? G.getVirtueCooldownRemaining(remId)
+            : 0;
+          const pieEl = btn.querySelector(".virtue-cd-pie");
+          const ringEl = btn.querySelector(".virtue-cd-ring");
+          const circleEl = ringEl ? ringEl.querySelector("circle") : null;
+          const timerEl = btn.querySelector(".virtue-cd-timer");
+
+          if (remaining > 0.01) {
+            const progress = Math.max(0, Math.min(1, 1 - remaining / maxCd));
+            const deg = (progress * 360).toFixed(1);
+            btn.classList.add("is-cooldown");
+            btn.style.borderColor = "rgba(148, 163, 184, 0.35)";
+            if (pieEl) {
+              pieEl.style.display = "block";
+              pieEl.style.background = `conic-gradient(${baseColor}33 0deg, ${baseColor}33 ${deg}deg, rgba(9, 13, 28, 0.82) ${deg}deg, rgba(9, 13, 28, 0.82) 360deg)`;
+            }
+            if (ringEl && circleEl) {
+              ringEl.style.display = "block";
+              circleEl.style.stroke = baseColor;
+              circleEl.style.strokeDasharray = `${circumference.toFixed(2)}`;
+              circleEl.style.strokeDashoffset = `${(circumference * (1 - progress)).toFixed(2)}`;
+            }
+            if (timerEl) {
+              timerEl.style.display = "flex";
+              timerEl.textContent = `${remaining.toFixed(1)}s`;
+            }
+          } else {
+            btn.classList.remove("is-cooldown");
+            btn.style.borderColor = baseColor;
+            if (pieEl) pieEl.style.display = "none";
+            if (ringEl) ringEl.style.display = "none";
+            if (timerEl) timerEl.style.display = "none";
+          }
+        });
+      };
+
       if (s.isVirtueMenuOpen) {
         const neuron = s.infectedNeurons.find(n => n.id === s.nearbyTargetNeuronId && !n.isPurified) ||
                        s.infectedNeurons.find(n => !n.isPurified);
@@ -617,41 +871,70 @@
           `;
         }
 
-        const remList = document.getElementById("virtue-options-list");
         let unlockedRemedies = G.getAvailableVirtues();
         if (!Array.isArray(unlockedRemedies) || unlockedRemedies.length === 0) {
           unlockedRemedies = Object.values(C.VirtueRemedyTypes).slice(0, 4);
         }
-        const total = unlockedRemedies.length;
-        const radius = total <= 6 ? 112 : 120;
-        const isCompact = total > 6;
-        remList.innerHTML = "";
-        unlockedRemedies.forEach((r, idx) => {
-          const angle = (Math.PI * 2 * idx) / Math.max(1, total) - Math.PI / 2;
-          const x = Math.cos(angle) * radius;
-          const y = Math.sin(angle) * radius;
+        const virtueKey = unlockedRemedies.map(r => r.id).join(",");
+        if (remList.dataset.virtueKey !== virtueKey) {
+          remList.dataset.virtueKey = virtueKey;
+          const total = unlockedRemedies.length;
+          const radius = total <= 6 ? 112 : 120;
+          const isCompact = total > 6;
+          remList.innerHTML = "";
+          unlockedRemedies.forEach((r, idx) => {
+            const angle = (Math.PI * 2 * idx) / Math.max(1, total) - Math.PI / 2;
+            const x = Math.cos(angle) * radius;
+            const y = Math.sin(angle) * radius;
 
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = `virtue-option-btn astro-touch${isCompact ? " compact-orb" : ""}`;
-          btn.setAttribute("data-glow", r.colorHex);
-          btn.style.setProperty("--touch-glow", r.colorHex);
-          btn.style.borderColor = r.colorHex;
-          btn.style.left = `calc(50% + ${x.toFixed(1)}px)`;
-          btn.style.top = `calc(50% + ${y.toFixed(1)}px)`;
-          btn.innerHTML = `
-            <span class="virtue-orb-emoji">${r.emoji}</span>
-            <span class="virtue-orb-label" style="color:${r.colorHex}">${r.word}</span>
-          `;
-          btn.onclick = (ev) => {
-            ev.stopPropagation();
-            if (!G.fireVirtueRemedy(r.id)) {
-              showToast("Aucune cible à portée de tir !");
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `virtue-option-btn astro-touch${isCompact ? " compact-orb" : ""}`;
+            btn.setAttribute("data-remedy-id", r.id);
+            btn.setAttribute("data-glow", r.colorHex);
+            btn.style.setProperty("--touch-glow", r.colorHex);
+            btn.style.borderColor = r.colorHex;
+            btn.style.left = `calc(50% + ${x.toFixed(1)}px)`;
+            btn.style.top = `calc(50% + ${y.toFixed(1)}px)`;
+            btn.innerHTML = `
+              <span class="virtue-orb-emoji">${r.emoji}</span>
+              <span class="virtue-orb-label" style="color:${r.colorHex}">${r.word}</span>
+              <div class="virtue-cd-pie" style="display:none"></div>
+              <svg class="virtue-cd-ring" viewBox="0 0 64 64" style="display:none"><circle cx="32" cy="32" r="29" /></svg>
+              <span class="virtue-cd-timer" style="display:none"></span>
+            `;
+            btn.onclick = (ev) => {
+              ev.stopPropagation();
+              const remCd = typeof G.getVirtueCooldownRemaining === "function"
+                ? G.getVirtueCooldownRemaining(r.id)
+                : 0;
+              if (remCd > 0.01) {
+                A.playObstacleHit();
+                showToast(`⏳ ${r.word} en recharge (${remCd.toFixed(1)}s)`);
+                return;
+              }
+              if (!G.fireVirtueRemedy(r.id)) {
+                showToast("Aucune cible à portée de tir !");
+              }
+              syncGameModals();
+            };
+            remList.appendChild(btn);
+          });
+        }
+
+        updateVirtueCooldownVisuals();
+        if (!virtueModal.dataset.cdLoopActive) {
+          virtueModal.dataset.cdLoopActive = "1";
+          const tickVirtueCd = () => {
+            if (!G.state.isVirtueMenuOpen) {
+              delete virtueModal.dataset.cdLoopActive;
+              return;
             }
-            syncGameModals();
+            updateVirtueCooldownVisuals();
+            requestAnimationFrame(tickVirtueCd);
           };
-          remList.appendChild(btn);
-        });
+          requestAnimationFrame(tickVirtueCd);
+        }
       }
     }
 
@@ -672,18 +955,17 @@
           let itemsToShow = Array.isArray(s.newlyCollectedThisLevel) && s.newlyCollectedThisLevel.length > 0
             ? s.newlyCollectedThisLevel
             : [];
-          if (itemsToShow.length === 0 && s.sector && Array.isArray(s.sector.fruits)) {
-            itemsToShow = s.sector.fruits.map(fruitName =>
-              appState.collectedItems.find(item => item.fruit === fruitName && item.situation === s.sector.subtitle) ||
-              appState.collectedItems.find(item => item.fruit === fruitName) ||
-              C.getNextMeditationForFruit(fruitName, null, s.levelNumber)
-            ).filter(Boolean);
+          if (itemsToShow.length === 0) {
+            const levelTrap =
+              (typeof C.getTrapForLevel === "function" ? C.getTrapForLevel(s.levelNumber) : null) ||
+              appState.collectedItems.find(item => item.id === s.levelNumber);
+            if (levelTrap) itemsToShow = [levelTrap];
           }
 
           listEl.innerHTML = "";
           itemsToShow.forEach(rawM => {
             const m = (C && typeof C.enrichMeditation === "function" ? C.enrichMeditation(rawM) : rawM) || rawM;
-            const isBrain = m.id >= 1001 && m.id <= 1072;
+            const isBrain = m.id >= 1001 && m.id <= 1135;
             const cardEl = document.createElement("div");
             cardEl.className = "meditation-card astro-touch";
             cardEl.setAttribute("data-glow", isBrain ? "#F43F5E" : "#10B981");
@@ -697,7 +979,7 @@
               <div style="font-size:12px;color:#94A3B8">${escapeHtml(m.situation)}</div>
               <div style="font-size:13px;color:#F8FAFC;line-height:1.45">« ${escapeHtml(m.verse || m.content)} »</div>
               <div style="font-size:11.5px;font-weight:700;color:#34D399;margin-top:4px">
-                📖 Ouvrir la lecture complète (Texte Biblique, Méditation & Prière) ➔
+                ${isBrain ? "🧠 Ouvrir le fragment Cerveau ➔" : "🛡️ Ouvrir la fiche complète (Situation-Piège, Décodage & Parole Bouclier) ➔"}
               </div>
             `;
             cardEl.addEventListener("click", () => {
@@ -831,15 +1113,19 @@
 
     if (!Array.isArray(appState.unlockedFlameMedIds)) appState.unlockedFlameMedIds = [];
     if (!Array.isArray(appState.pendingFlameMedIds)) appState.pendingFlameMedIds = [];
+    if (!Array.isArray(appState.unlockedShieldMedIds)) appState.unlockedShieldMedIds = [];
+    if (!Array.isArray(appState.pendingShieldMedIds)) appState.pendingShieldMedIds = [];
 
     const enrichedMed = (C && typeof C.enrichMeditation === "function" ? C.enrichMeditation(rawMed) : null) || {};
     const med = Object.assign({}, rawMed, enrichedMed);
     if (!med.verse) med.verse = rawMed.verse || rawMed.content || "";
     if (!med.content) med.content = rawMed.content || med.verse || "";
+    if (!med.shield) med.shield = med.prayer || rawMed.shield || rawMed.prayer || "";
 
-    const isBrain = Number(med.id) >= 1001 && Number(med.id) <= 1072;
+    const isBrain = Number(med.id) >= 1001 && Number(med.id) <= 1135;
     const isFlameReveal = displayMode === "FLAME";
-    const isFragmentPhase = Boolean(isFromGameRelic) && !isBrain && !isFlameReveal;
+    const isShieldReveal = displayMode === "SHIELD";
+    const isFragmentPhase = Boolean(isFromGameRelic) && !isBrain && !isFlameReveal && !isShieldReveal;
     const rawChallenge = isFragmentPhase && C && typeof C.createKeywordChallenge === "function"
       ? C.createKeywordChallenge(med)
       : null;
@@ -848,6 +1134,7 @@
       : null;
     let isDecoded = !challenge;
     let flameSpawned = false;
+    let shieldSpawned = false;
 
     const fruitBadge = document.getElementById("reader-fruit-badge");
     const sitText = document.getElementById("reader-situation");
@@ -857,6 +1144,14 @@
     const anchorBtn = document.getElementById("btn-reader-anchor");
     const shareBtn = document.getElementById("btn-reader-share");
     const closeBtn = document.getElementById("btn-reader-close");
+
+    function isFlameUnlockedNow() {
+      return isBrain || isFlameReveal || isShieldReveal || appState.unlockedFlameMedIds.includes(med.id);
+    }
+
+    function isShieldUnlockedNow() {
+      return isBrain || isShieldReveal || appState.unlockedShieldMedIds.includes(med.id);
+    }
 
     function closeReaderAndCheckCompletion() {
       enterFullscreen();
@@ -879,47 +1174,58 @@
       anchorBtn.onclick = () => {
         enterFullscreen();
         G.activatePeaceAura();
-        showToast("🕊️ Pensée ancrée : Aura de Paix active pendant 12 secondes !");
+        showToast("🛡️ Lucidité ancrée : Aura de Paix active pendant 8 secondes !");
         closeReaderAndCheckCompletion();
       };
     }
 
     if (shareBtn) {
       const alreadyShared = Array.isArray(appState.claimedShareIds) && appState.claimedShareIds.includes(med.id);
-      shareBtn.textContent = alreadyShared ? "📤 Partager cette pensée" : "📤 Partager (+1 ✨)";
+      shareBtn.textContent = alreadyShared ? "📤 Partager cette fiche" : "📤 Partager (+1 ✨)";
       shareBtn.onclick = async (e) => {
         if (e) e.stopPropagation();
         const verseStr = med.verse || med.content || "";
         const explainStr = med.explain || "";
-        const keepStr = med.keep || "";
-        const prayerStr = med.prayer || "";
+        const shieldStr = med.shield || med.prayer || "";
         const gameUrl = "https://noorbis.com";
-        const canShareFull = isFlameUnlockedNow();
+        const canShareDecode = isFlameUnlockedNow();
+        const canShareShield = isShieldUnlockedNow();
 
-        const shareLines = [
-          `✨ NOÖRBIS — ${med.fruit || ""} (${med.situation || ""})`,
-          ``,
-          `📖 Verset (${med.reference || ""}) :`,
-          `« ${verseStr} »`
-        ];
-        if (canShareFull && explainStr) {
+        const shareLines = isBrain
+          ? [
+              `🧠 NOÖRBIS — ${med.situation || ""}`,
+              ``,
+              `« ${verseStr} »`,
+              ``,
+              `🌌 Jouez à NOÖRBIS : ${gameUrl}`
+            ]
+          : [
+              `✨ NOÖRBIS — ${med.situation || ""} (${med.fruit || ""})`,
+              ``,
+              `⚠️ Situation-Piège (${med.reference || ""}) :`,
+              `« ${verseStr} »`
+            ];
+
+        if (!isBrain && canShareDecode && explainStr) {
           shareLines.push(
             ``,
-            `💭 Méditation :`,
-            explainStr + (keepStr ? `\n🌱 À garder dans le cœur : « ${keepStr} »` : "")
+            `🔍 Le Décodage :`,
+            explainStr
           );
         }
-        if (canShareFull && prayerStr) {
+        if (!isBrain && canShareShield && shieldStr) {
           shareLines.push(
             ``,
-            `🙏 Prière :`,
-            `« ${prayerStr} »`
+            `🛡️ Parole Bouclier :`,
+            `« ${shieldStr} »`
           );
         }
-        shareLines.push(
-          ``,
-          `🌌 Jouez à NOÖRBIS : ${gameUrl}`
-        );
+        if (!isBrain) {
+          shareLines.push(
+            ``,
+            `🌌 Jouez à NOÖRBIS : ${gameUrl}`
+          );
+        }
         const shareText = shareLines.join("\n");
 
         const copyFallback = async () => {
@@ -952,7 +1258,7 @@
         if (typeof navigator.share === "function") {
           try {
             await navigator.share({
-              title: `NOÖRBIS — ${med.reference || ""}`,
+              title: `NOÖRBIS — ${med.situation || med.reference || ""}`,
               text: shareText
             });
           } catch (err) {
@@ -972,7 +1278,7 @@
           G.state.score = (G.state.score || 0) + 1;
           G.state.purificationEnergy = (G.state.purificationEnergy || 0) + 1;
           updateGameHUD();
-          shareBtn.textContent = "📤 Partager cette pensée (Bonus +1 reçu ✓)";
+          shareBtn.textContent = "📤 Partager cette fiche (Bonus +1 reçu ✓)";
           showToast("🎁 +1 Point gagné pour votre partage !");
           saveState();
         }
@@ -981,12 +1287,22 @@
 
     // 2. Afficher la modale et les en-têtes
     modal.classList.add("open");
-    if (fruitBadge) fruitBadge.textContent = isFlameReveal ? `🔥 Flamme • ${med.fruit || ""}` : (med.fruit || "");
-    if (sitText) sitText.textContent = `Situation : ${med.situation || ""}`;
+    if (fruitBadge) {
+      if (isShieldReveal) {
+        fruitBadge.textContent = `🛡️ Parole Bouclier • ${med.fruit || ""}`;
+      } else if (isFlameReveal) {
+        fruitBadge.textContent = `🔥 Le Décodage • ${med.fruit || ""}`;
+      } else if (isBrain) {
+        fruitBadge.textContent = med.fruit || "🧠 Cerveau";
+      } else {
+        fruitBadge.textContent = `⚠️ Piège • ${med.fruit || ""}`;
+      }
+    }
+    if (sitText) sitText.textContent = isBrain ? `Thème : ${med.situation || ""}` : `Piège : ${med.situation || ""}`;
     if (refText) refText.textContent = med.reference || "";
 
     function triggerFlameSpawn() {
-      if (flameSpawned || isBrain || isFlameReveal) return;
+      if (flameSpawned || isBrain || isFlameReveal || isShieldReveal) return;
       flameSpawned = true;
       if (!appState.unlockedFlameMedIds.includes(med.id) && !appState.pendingFlameMedIds.includes(med.id)) {
         appState.pendingFlameMedIds.push(med.id);
@@ -997,25 +1313,46 @@
       }
     }
 
-    function isFlameUnlockedNow() {
-      return isBrain || isFlameReveal || appState.unlockedFlameMedIds.includes(med.id);
+    function triggerShieldSpawn() {
+      if (shieldSpawned || isBrain || isShieldReveal) return;
+      shieldSpawned = true;
+      if (!appState.unlockedShieldMedIds.includes(med.id) && !appState.pendingShieldMedIds.includes(med.id)) {
+        appState.pendingShieldMedIds.push(med.id);
+        saveState();
+      }
+      if (G && typeof G.spawnShieldWord === "function") {
+        G.spawnShieldWord(med);
+      }
     }
 
+    const demeurerBridgeHtml = `
+      <a href="https://demeurer.noorbis.com" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:10px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.32);color:#FDE68A;text-decoration:none;font-size:12px;font-weight:600;margin-top:2px">
+        <span>✨ Envie d'un temps biblique, méditation & prière ?</span>
+        <span style="color:#F59E0B;white-space:nowrap">Demeurer ↗</span>
+      </a>
+    `;
+
     function renderDecodeState() {
-      const verseStr = med.verse || med.content || "Texte biblique recueilli.";
+      const verseStr = med.verse || med.content || "Situation-Piège recueillie.";
       const explainStr = med.explain || "";
-      const keepStr = med.keep || "";
-      const prayerStr = med.prayer || "";
-      const unlocked = isFlameUnlockedNow();
+      const shieldStr = med.shield || med.prayer || "";
+      const flameUnlocked = isFlameUnlockedNow();
+      const shieldUnlocked = isShieldUnlockedNow();
 
       if (isDecoded) {
         if (challengeBox) challengeBox.style.display = "none";
         if (anchorBtn) anchorBtn.style.display = isFromGameRelic ? "inline-flex" : "none";
         if (closeBtn) {
           closeBtn.style.display = "block";
-          closeBtn.textContent = isFragmentPhase && !unlocked
-            ? "🔥 Partir chercher la flamme"
-            : "Continuer l'exploration";
+          if (isFragmentPhase) {
+            closeBtn.textContent = "🔥 Rejoindre la Flamme (Sans protection)";
+          } else if (isFlameReveal) {
+            closeBtn.textContent = "🛡️ Rejoindre le Bouclier (Sans protection)";
+          } else if (isShieldReveal) {
+            closeBtn.textContent = "Continuer l'exploration";
+          } else {
+            closeBtn.textContent = "Fermer la fiche";
+          }
         }
 
         if (isBrain) {
@@ -1029,51 +1366,56 @@
               </div>
             </div>
           `;
-        } else if (isFlameReveal) {
+        } else if (isShieldReveal) {
+          // ÉTAPE 3 : Parole Bouclier révélée en jeu
           contentBox.innerHTML = `
             <div style="display:flex;flex-direction:column;gap:12px;max-height:48vh;overflow-y:auto;padding-right:4px">
-              ${explainStr ? `
-              <div style="padding:12px;border-radius:12px;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.38)">
-                <div style="font-size:12px;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px">
-                  💭 Méditation
-                </div>
-                <div style="font-size:13.8px;line-height:1.6;color:var(--star-white)">
-                  ${escapeHtml(explainStr)}
-                </div>
-                ${keepStr ? `
-                <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(245,158,11,0.22);font-size:12.8px;color:#FDE68A;font-weight:600">
-                  🌱 À garder dans le cœur : « ${escapeHtml(keepStr)} »
-                </div>
-                ` : ""}
-              </div>
-              ` : ""}
-
-              ${prayerStr ? `
-              <div style="padding:12px;border-radius:12px;background:rgba(16,185,129,0.10);border:1px solid rgba(16,185,129,0.38)">
+              <div style="padding:14px;border-radius:12px;background:rgba(16,185,129,0.14);border:1.5px solid rgba(16,185,129,0.55)">
                 <div style="font-size:12px;font-weight:800;color:#34D399;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px">
-                  🙏 Prière
+                  🛡️ Parole Bouclier (Réponse calme & ferme)
                 </div>
-                <div style="font-size:13.8px;font-style:italic;line-height:1.6;color:#ECFDF5">
-                  « ${escapeHtml(prayerStr)} »
+                <div style="font-size:14.8px;font-weight:600;line-height:1.6;color:#ECFDF5">
+                  « ${escapeHtml(shieldStr)} »
                 </div>
               </div>
-              ` : ""}
 
-              ${!explainStr && !prayerStr ? `
-              <div style="padding:12px;border-radius:12px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.3)">
-                <div style="font-size:14.5px;font-style:italic;line-height:1.6;color:var(--star-white)">
-                  « ${escapeHtml(verseStr)} »
-                </div>
+              <div style="padding:10px 12px;border-radius:10px;background:rgba(0,229,255,0.06);border:1px solid rgba(0,229,255,0.22);font-size:12.5px;color:#CBD5E1;line-height:1.5">
+                <strong style="color:var(--cyan)">✓ Fiche complète dans votre Inventaire :</strong> Situation-Piège, Décodage & Parole Bouclier débloqués (+4s d'Aura de Paix).
               </div>
-              ` : ""}
+
+              ${demeurerBridgeHtml}
             </div>
           `;
-        } else if (isFragmentPhase || !unlocked) {
+        } else if (isFlameReveal) {
+          // ÉTAPE 2 : Le Décodage révélé par la Flamme + annonce du Bouclier
+          contentBox.innerHTML = `
+            <div style="display:flex;flex-direction:column;gap:12px;max-height:48vh;overflow-y:auto;padding-right:4px">
+              <div style="padding:12px;border-radius:12px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.45)">
+                <div style="font-size:12px;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px">
+                  🔍 Le Décodage (Pourquoi ce piège agit)
+                </div>
+                <div style="font-size:14px;line-height:1.6;color:var(--star-white)">
+                  ${escapeHtml(explainStr)}
+                </div>
+              </div>
+
+              <div style="padding:12px;border-radius:12px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.45)">
+                <div style="font-size:12.5px;font-weight:800;color:#34D399;margin-bottom:4px">
+                  🛡️ Un Bouclier cristallin est apparu ailleurs sur la carte !
+                </div>
+                <div style="font-size:12.8px;line-height:1.5;color:#A7F3D0">
+                  Suivez la flèche verte (ou le point émeraude sur la mini-carte) pour récupérer votre <strong>Parole Bouclier</strong> et compléter la fiche.
+                </div>
+              </div>
+            </div>
+          `;
+        } else if (isFragmentPhase) {
+          // ÉTAPE 1 : Situation-Piège validée + annonce de la Flamme
           contentBox.innerHTML = `
             <div style="display:flex;flex-direction:column;gap:12px;max-height:46vh;overflow-y:auto;padding-right:4px">
-              <div style="padding:12px;border-radius:12px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.3)">
+              <div style="padding:12px;border-radius:12px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.32)">
                 <div style="font-size:12px;font-weight:800;color:var(--cyan);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px">
-                  📖 Texte Biblique — ${escapeHtml(med.reference)}
+                  ⚠️ Situation-Piège — ${escapeHtml(med.reference)}
                 </div>
                 <div style="font-size:14.5px;font-style:italic;line-height:1.6;color:var(--star-white)">
                   « ${escapeHtml(verseStr)} »
@@ -1085,49 +1427,55 @@
                   🔥 Une flamme de feu s'est allumée ailleurs sur la carte !
                 </div>
                 <div style="font-size:12.8px;line-height:1.5;color:#FDE68A">
-                  Rejoignez cette flamme (repérable sur le radar et la mini-carte) pour dévoiler la Méditation et la Prière de ce texte.
+                  Suivez la flèche orange (ou la mini-carte) pour dévoiler <strong>Le Décodage</strong> de ce piège, puis faire apparaître sa <strong>Parole Bouclier</strong>.
                 </div>
               </div>
             </div>
           `;
         } else {
+          // LECTURE DEPUIS INVENTAIRE / HANGAR / FIN DE NIVEAU (Mode AUTO)
           contentBox.innerHTML = `
-            <div style="display:flex;flex-direction:column;gap:12px;max-height:46vh;overflow-y:auto;padding-right:4px">
+            <div style="display:flex;flex-direction:column;gap:12px;max-height:48vh;overflow-y:auto;padding-right:4px">
               <div style="padding:12px;border-radius:12px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.3)">
                 <div style="font-size:12px;font-weight:800;color:var(--cyan);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px">
-                  📖 Texte Biblique — ${escapeHtml(med.reference)}
+                  ⚠️ Situation-Piège — ${escapeHtml(med.reference)}
                 </div>
                 <div style="font-size:14.5px;font-style:italic;line-height:1.6;color:var(--star-white)">
                   « ${escapeHtml(verseStr)} »
                 </div>
               </div>
 
-              ${explainStr ? `
-              <div style="padding:12px;border-radius:12px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3)">
+              ${flameUnlocked && explainStr ? `
+              <div style="padding:12px;border-radius:12px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.32)">
                 <div style="font-size:12px;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px">
-                  💭 Méditation
+                  🔍 Le Décodage
                 </div>
                 <div style="font-size:13.8px;line-height:1.6;color:var(--star-white)">
                   ${escapeHtml(explainStr)}
                 </div>
-                ${keepStr ? `
-                <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(245,158,11,0.22);font-size:12.8px;color:#FDE68A;font-weight:600">
-                  🌱 À garder dans le cœur : « ${escapeHtml(keepStr)} »
-                </div>
-                ` : ""}
               </div>
-              ` : ""}
+              ` : `
+              <div style="padding:11px 12px;border-radius:12px;background:rgba(249,115,22,0.10);border:1px solid rgba(249,115,22,0.38);font-size:12.5px;color:#FDE68A">
+                🔥 <strong>Étape 2 verrouillée :</strong> Rejoignez la Flamme sur la carte du secteur pour dévoiler <em>Le Décodage</em>.
+              </div>
+              `}
 
-              ${prayerStr ? `
-              <div style="padding:12px;border-radius:12px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.35)">
+              ${shieldUnlocked && shieldStr ? `
+              <div style="padding:12px;border-radius:12px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.40)">
                 <div style="font-size:12px;font-weight:800;color:#34D399;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px">
-                  🙏 Prière
+                  🛡️ Parole Bouclier
                 </div>
-                <div style="font-size:13.8px;font-style:italic;line-height:1.6;color:#ECFDF5">
-                  « ${escapeHtml(prayerStr)} »
+                <div style="font-size:14px;font-weight:600;line-height:1.6;color:#ECFDF5">
+                  « ${escapeHtml(shieldStr)} »
                 </div>
               </div>
-              ` : ""}
+              ` : `
+              <div style="padding:11px 12px;border-radius:12px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.35);font-size:12.5px;color:#A7F3D0">
+                🛡️ <strong>Étape 3 verrouillée :</strong> Récupérez le Bouclier cristallin après la Flamme pour débloquer la <em>Parole Bouclier</em>.
+              </div>
+              `}
+
+              ${demeurerBridgeHtml}
             </div>
           `;
         }
@@ -1137,13 +1485,13 @@
         contentBox.innerHTML = `
           <div style="display:flex;flex-direction:column;gap:8px">
             <div style="font-size:12px;font-weight:800;color:var(--cyan);text-transform:uppercase;letter-spacing:0.6px">
-              📖 Texte Biblique à compléter (${escapeHtml(med.reference)})
+              ⚠️ Situation-Piège à démasquer (${escapeHtml(med.reference)})
             </div>
             <div style="font-size:14.5px;font-style:italic;line-height:1.6;color:var(--star-white)">
               « ${escapeHtml(challenge.maskedContent)} »
             </div>
             <div style="font-size:11.8px;color:var(--nebula-gray);margin-top:2px">
-              🔥 Complétez le mot manquant ci-dessous pour valider le verset et allumer la flamme de la Méditation et de la Prière sur la carte.
+              🔥 Restaurez le mot-clé manquant ci-dessous pour démasquer le piège et allumer la flamme du Décodage sur la carte.
             </div>
           </div>
         `;
@@ -1162,7 +1510,7 @@
                 G.state.score += 25;
                 A.playTargetSaved();
                 triggerFlameSpawn();
-                showToast("🔥 Mot-clé restauré (+25 pts) ! Une flamme s'est allumée sur la carte.");
+                showToast("🔥 Mot-clé restauré (+25 pts) ! La Flamme du Décodage s'est allumée sur la carte.");
                 renderDecodeState();
                 updateGameHUD();
               } else {
@@ -1179,6 +1527,9 @@
     try {
       if (isFragmentPhase && isDecoded) {
         triggerFlameSpawn();
+      }
+      if (isFlameReveal) {
+        triggerShieldSpawn();
       }
       renderDecodeState();
     } catch (err) {
@@ -1198,23 +1549,23 @@
   // INVENTORY VIEW
   // ==========================================================================
   function renderInventory() {
-    const brainCount = appState.collectedItems.filter(i => i.id >= 1001 && i.id <= 1072).length;
-    const fruitCount = appState.collectedItems.filter(i => i.id < 1001).length;
+    const brainCount = appState.collectedItems.filter(i => i.id >= 1001 && i.id <= 1135).length;
+    const fruitCount = appState.collectedItems.filter(i => i.id >= 1 && i.id <= 135).length;
     const totalCount = appState.collectedItems.length;
 
     const countEl = document.getElementById("inv-progress-count");
     const barEl = document.getElementById("inv-progress-fill");
     const brainBadge = document.getElementById("inv-brain-badge");
-    if (countEl) countEl.textContent = `${fruitCount} / 810`;
-    if (barEl) barEl.style.width = `${Math.min(100, (totalCount / 882) * 100)}%`;
-    if (brainBadge) brainBadge.textContent = `🧠 Bonus Cerveau (Pensée libre & Droit) : ${brainCount} / 72`;
+    if (countEl) countEl.textContent = `${fruitCount} / 135`;
+    if (barEl) barEl.style.width = `${Math.min(100, (totalCount / 270) * 100)}%`;
+    if (brainBadge) brainBadge.textContent = `🧠 Bonus Cerveau (Pensée libre & Droit) : ${brainCount} / 135`;
 
     // Filter chips
     const filterRow = document.getElementById("inv-filter-row");
     if (filterRow) {
       const filters = [
         { key: null, label: `Tous (${totalCount})` },
-        { key: "__BRAIN__", label: `🧠 Cerveau (${brainCount}/72)` },
+        { key: "__BRAIN__", label: `🧠 Cerveau (${brainCount}/135)` },
         ...C.FRUITS.map(f => ({ key: f, label: f }))
       ];
       filterRow.innerHTML = "";
@@ -1237,12 +1588,14 @@
         appState.inventoryFilter === null
           ? true
           : appState.inventoryFilter === "__BRAIN__"
-          ? item.id >= 1001 && item.id <= 1072
+          ? item.id >= 1001 && item.id <= 1135
           : C.normalizeText(item.fruit) === C.normalizeText(appState.inventoryFilter);
 
       const matchesSearch =
         !q ||
         C.normalizeText(item.content).includes(q) ||
+        C.normalizeText(item.explain).includes(q) ||
+        C.normalizeText(item.shield || item.prayer).includes(q) ||
         C.normalizeText(item.reference).includes(q) ||
         C.normalizeText(item.situation).includes(q) ||
         C.normalizeText(item.fruit).includes(q);
@@ -1262,8 +1615,8 @@
       grid.innerHTML = `
         <div style="text-align:center;padding:48px 16px;color:#94A3B8">
           <div style="font-size:42px;margin-bottom:10px">🌌</div>
-          <div style="font-weight:700;color:#F8FAFC;margin-bottom:4px">Aucune méditation trouvée</div>
-          <div style="font-size:13px">Explorez les 135 secteurs spatiaux pour recueillir les textes et les 72 fragments Cerveau.</div>
+          <div style="font-weight:700;color:#F8FAFC;margin-bottom:4px">Aucune fiche trouvée</div>
+          <div style="font-size:13px">Explorez les 135 secteurs spatiaux pour démasquer les 135 Pièges, leurs Paroles Bouclier et les 135 fragments Cerveau.</div>
         </div>
       `;
       return;
@@ -1271,18 +1624,27 @@
 
     grid.innerHTML = "";
     items.forEach(item => {
-      const isBrain = item.id >= 1001 && item.id <= 1072;
+      const isBrain = item.id >= 1001 && item.id <= 1135;
       const isFlameUnlocked = isBrain || appState.unlockedFlameMedIds.includes(item.id);
+      const isShieldUnlocked = isBrain || appState.unlockedShieldMedIds.includes(item.id);
+      const statusHtml = isBrain
+        ? ""
+        : !isFlameUnlocked
+        ? `<div style="font-size:11.5px;color:#FBBF24;margin-top:4px">🔥 Flamme à recueillir sur la carte pour dévoiler Le Décodage</div>`
+        : !isShieldUnlocked
+        ? `<div style="font-size:11.5px;color:#34D399;margin-top:4px">🛡️ Bouclier à recueillir sur la carte pour dévoiler la Parole Bouclier</div>`
+        : `<div style="font-size:11.5px;color:#34D399;margin-top:4px">✓ Complet : Situation-Piège • Décodage • Parole Bouclier</div>`;
+
       const card = document.createElement("div");
       card.className = `meditation-card ${isBrain ? "brain-card" : ""}`;
       card.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <span class="mini-tag ${isBrain ? "brain" : ""}">${item.fruit}</span>
-          <span style="font-family:var(--font-display);font-size:12px;color:var(--cyan);font-weight:700">${item.reference}</span>
+          <span class="mini-tag ${isBrain ? "brain" : ""}">${escapeHtml(item.fruit)}</span>
+          <span style="font-family:var(--font-display);font-size:12px;color:var(--cyan);font-weight:700">${escapeHtml(item.reference)}</span>
         </div>
-        <div style="font-size:12px;color:#94A3B8">Situation : ${item.situation}</div>
-        <div style="font-size:13.5px;color:#F8FAFC;line-height:1.5">« ${item.verse || item.content} »</div>
-        ${!isFlameUnlocked ? `<div style="font-size:11.5px;color:#FBBF24;margin-top:4px">🔥 Flamme à recueillir sur la carte pour dévoiler la Méditation & la Prière</div>` : ""}
+        <div style="font-size:12px;color:#94A3B8">${isBrain ? "Thème" : "Piège"} : ${escapeHtml(item.situation)}</div>
+        <div style="font-size:13.5px;color:#F8FAFC;line-height:1.5">« ${escapeHtml(item.verse || item.content)} »</div>
+        ${statusHtml}
       `;
       card.onclick = () => openDirectMeditationModal(item, false);
       grid.appendChild(card);
@@ -1314,8 +1676,10 @@
     if (!cat || cat === "RELIC") {
       entries.push(
         { emoji: "✨", title: "Étincelle de l'Esprit (Votre Sphère)", badge: "Joueur • Cliquez : Remède", color: "#00E5FF", desc: "Votre conscience lumineuse. Naviguez au doigt, à la souris, au clavier ou via le joystick circulaire. Cliquez sur la sphère près d'un neurone infecté (≥ 10 Énergie) pour projeter une Vertu !" },
-        { emoji: "🕊️", title: "Relique de Fruit & Sanctuaire d'Harmonisation", badge: "Objectif (+100 pts)", color: "#F59E0B", desc: "Chaque relique est entourée d'un Sanctuaire protecteur qui repousse les obstacles et harmonise un texte des 9 Fruits de l'Esprit." },
-        { emoji: "🧠", title: "Relique Cerveau (72 Fragments Droit & Pensée Libre)", badge: "Bonus Cerveau (+150 pts)", color: "#F43F5E", desc: "Présente dans chaque secteur (1 par niveau), elle débloque l'un des 72 textes sur l'esprit critique, les vices du consentement, la neurobiologie et les libertés fondamentales." }
+        { emoji: "⚠️", title: "Étape 1 — Relique Situation-Piège & Sanctuaire", badge: "Objectif (+100 pts)", color: "#F59E0B", desc: "Chaque secteur abrite 1 Relique entourée d'un Sanctuaire protecteur. Harmonisez-la et restaurez son mot-clé pour démasquer la Situation-Piège du niveau et allumer la 🔥 Flamme." },
+        { emoji: "🔥", title: "Étape 2 — Flamme du Décodage", badge: "Révélation (+50 pts)", color: "#F97316", desc: "Apparaît ailleurs sur la carte une fois la Relique validée (guidée par la flèche orange). Elle révèle Le Décodage psychologique du piège et fait apparaître le 🛡️ Bouclier." },
+        { emoji: "🛡️", title: "Étape 3 — Entité Parole Bouclier", badge: "Protection (+50 pts & Aura 4s)", color: "#10B981", desc: "Bouclier cristallin guidé par la flèche verte après la Flamme. Il débloque votre Parole Bouclier (réponse calme et ferme à utiliser dans la vraie vie) et active 4 secondes d'Aura de Paix." },
+        { emoji: "🧠", title: "Relique Cerveau (135 Fragments Droit & Pensée Libre)", badge: "Bonus Cerveau (+150 pts)", color: "#F43F5E", desc: "Présente dans chaque secteur (1 par niveau), elle débloque l'un des 135 textes sur l'esprit critique, les vices du consentement, la neurobiologie et les libertés fondamentales." }
       );
     }
 
@@ -1800,6 +2164,18 @@
     if (Array.isArray(source.claimedShareIds)) {
       appState.claimedShareIds = source.claimedShareIds;
     }
+    if (Array.isArray(source.unlockedFlameMedIds)) {
+      appState.unlockedFlameMedIds = source.unlockedFlameMedIds;
+    }
+    if (Array.isArray(source.pendingFlameMedIds)) {
+      appState.pendingFlameMedIds = source.pendingFlameMedIds;
+    }
+    if (Array.isArray(source.unlockedShieldMedIds)) {
+      appState.unlockedShieldMedIds = source.unlockedShieldMedIds;
+    }
+    if (Array.isArray(source.pendingShieldMedIds)) {
+      appState.pendingShieldMedIds = source.pendingShieldMedIds;
+    }
     if (source.settings && typeof source.settings === "object") {
       appState.settings = Object.assign({}, appState.settings, source.settings);
     }
@@ -1849,7 +2225,7 @@
     const launchSubtitle = document.getElementById("launch-sector-subtitle");
     if (launchSubtitle) {
       const currentSector = C.getSector(appState.unlockedLevel);
-      launchSubtitle.textContent = `Secteur #${currentSector.levelNumber} : ${currentSector.name} — ${currentSector.subtitle}. Cliquez sur Démarrer pour lancer la mission en plein écran.`;
+      launchSubtitle.textContent = `Secteur #${currentSector.levelNumber} : ${currentSector.name} — ${currentSector.subtitle}. Démarrer sur PC ou GSM. Et instalable depuis les paramètres du jeu`;
     }
     const launchOrb = document.getElementById("launch-sphere-orb");
     if (launchOrb) {
@@ -1978,12 +2354,44 @@
       syncGameModals();
     };
 
-    // Virtue Remedy modal close
+    // Virtue Remedy modal close (croix X OU clic/toucher en dehors du cercle des choix)
     const btnCloseVirtue = document.getElementById("btn-close-virtue");
-    if (btnCloseVirtue) btnCloseVirtue.onclick = () => {
+    if (btnCloseVirtue) btnCloseVirtue.onclick = (e) => {
+      if (e) e.stopPropagation();
       G.closeVirtueMenu();
       syncGameModals();
     };
+
+    const virtueModalEl = document.getElementById("modal-virtue-remedy");
+    if (virtueModalEl) {
+      virtueModalEl.addEventListener("pointerdown", (e) => {
+        if (!G.state.isVirtueMenuOpen) return;
+        if (e.target.closest(".virtue-option-btn") || e.target.closest("#btn-close-virtue")) return;
+
+        let clickedOutsideCircle = (e.target === virtueModalEl);
+        if (!clickedOutsideCircle) {
+          const centerBox = document.getElementById("virtue-symptom-box");
+          if (centerBox) {
+            const cRect = centerBox.getBoundingClientRect();
+            const cx = cRect.left + cRect.width / 2;
+            const cy = cRect.top + cRect.height / 2;
+            const parentRect = centerBox.parentElement ? centerBox.parentElement.getBoundingClientRect() : null;
+            const wheelRadius = parentRect
+              ? Math.min(170, Math.min(parentRect.width, parentRect.height) / 2)
+              : 160;
+            if (Math.hypot(e.clientX - cx, e.clientY - cy) > wheelRadius) {
+              clickedOutsideCircle = true;
+            }
+          }
+        }
+
+        if (clickedOutsideCircle) {
+          e.stopPropagation();
+          G.closeVirtueMenu();
+          syncGameModals();
+        }
+      });
+    }
 
     // Pause modal actions
     document.getElementById("btn-resume-game").onclick = () => {
