@@ -612,19 +612,35 @@
   let leaving = false;
 
   function isFs() {
-    return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.mozFullScreenElement
+    );
   }
 
-  function goHome() {
+  function closeOrReturnHome() {
     if (leaving) return;
     leaving = true;
-    window.location.href = HOME_URL;
+    // Si ouvert depuis noorbis.com (rel="opener"), fermer cet onglet pour revenir sur l'onglet unique du site
+    try {
+      if (window.opener && !window.opener.closed) {
+        window.opener.focus();
+      }
+      window.close();
+    } catch (_) {}
+    // Secours si ouvert directement sans onglet parent (ex. favori ou PWA)
+    setTimeout(() => {
+      if (!window.closed) {
+        window.location.replace(HOME_URL);
+      }
+    }, 150);
   }
 
   function enterFs() {
     if (isFs()) return Promise.resolve();
     const el = document.documentElement;
-    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
     if (!req) return Promise.resolve();
     try {
       const res = req.call(el);
@@ -637,38 +653,23 @@
   // Barre flottante discrete (Accueil + Plein ecran)
   const bar = document.createElement("div");
   bar.id = "nb-fs-float-bar";
-  bar.style.cssText = [
-    "position:fixed", "top:12px", "right:12px", "z-index:2147483647",
-    "display:flex", "gap:8px", "align-items:center"
-  ].join(";");
+  bar.style.cssText = "position:fixed;top:12px;right:12px;z-index:2147483647;display:flex;gap:8px;align-items:center;";
 
   const btnHome = document.createElement("button");
   btnHome.type = "button";
   btnHome.textContent = "\u2190 Accueil";
-  btnHome.title = "Retourner sur noorbis.com (touche \u00c9chap)";
-  btnHome.style.cssText = [
-    "padding:8px 12px", "border-radius:999px",
-    "border:1px solid rgba(148,163,184,0.45)",
-    "background:rgba(5,9,20,0.82)", "color:#E2E8F0",
-    "font:600 12px/1 system-ui,sans-serif", "cursor:pointer",
-    "backdrop-filter:blur(8px)", "box-shadow:0 6px 20px rgba(0,0,0,0.4)"
-  ].join(";");
+  btnHome.title = "Fermer l'application et revenir sur noorbis.com (touche \u00c9chap)";
+  btnHome.style.cssText = "padding:8px 12px;border-radius:999px;border:1px solid rgba(148,163,184,0.45);background:rgba(5,9,20,0.82);color:#E2E8F0;font:600 12px/1 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 6px 20px rgba(0,0,0,0.4);";
   btnHome.addEventListener("click", (e) => {
     e.stopPropagation();
-    goHome();
+    closeOrReturnHome();
   });
 
   const btnFs = document.createElement("button");
   btnFs.id = "nb-fs-float-btn";
   btnFs.type = "button";
   btnFs.textContent = "\u26F6 Plein \u00e9cran";
-  btnFs.style.cssText = [
-    "padding:8px 14px", "border-radius:999px",
-    "border:1px solid rgba(0,229,255,0.65)",
-    "background:rgba(5,9,20,0.86)", "color:#00E5FF",
-    "font:700 13px/1 system-ui,sans-serif", "cursor:pointer",
-    "backdrop-filter:blur(8px)", "box-shadow:0 6px 20px rgba(0,0,0,0.45)"
-  ].join(";");
+  btnFs.style.cssText = "padding:8px 14px;border-radius:999px;border:1px solid rgba(0,229,255,0.65);background:rgba(5,9,20,0.86);color:#00E5FF;font:700 13px/1 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 6px 20px rgba(0,0,0,0.45);";
   btnFs.addEventListener("click", (e) => {
     e.stopPropagation();
     enterFs().then(syncFsState);
@@ -686,22 +687,22 @@
     } else {
       btnFs.style.display = "inline-flex";
       btnHome.style.opacity = "1";
-      // Si l'utilisateur vient de quitter le plein ecran (touche Echap), retour direct a l'accueil
       if (wasFs) {
         wasFs = false;
-        goHome();
+        closeOrReturnHome();
       }
     }
   }
 
-  document.addEventListener("fullscreenchange", syncFsState);
-  document.addEventListener("webkitfullscreenchange", syncFsState);
+  ["fullscreenchange", "webkitfullscreenchange", "mozfullscreenchange"].forEach(ev => {
+    document.addEventListener(ev, syncFsState);
+  });
 
-  // Touche Echap hors plein ecran -> retour direct a l'accueil
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       e.preventDefault();
-      goHome();
+      e.stopImmediatePropagation();
+      closeOrReturnHome();
     }
   }, true);
 
@@ -712,12 +713,13 @@
     syncFsState();
     if (wantFs) {
       enterFs().then(syncFsState);
-      const onFirstGesture = (ev) => {
+      const tryFsOnGesture = (ev) => {
         if (ev.type === "keydown" && ev.key === "Escape") return;
+        if (ev.target === btnHome) return;
         enterFs().then(syncFsState);
       };
-      document.addEventListener("pointerdown", onFirstGesture, { once: true, capture: true });
-      document.addEventListener("keydown", onFirstGesture, { once: true, capture: true });
+      document.addEventListener("click", tryFsOnGesture, { once: true, capture: true });
+      document.addEventListener("pointerdown", tryFsOnGesture, { once: true, capture: true });
     }
   }
 
