@@ -445,8 +445,11 @@
   let liveMessages = [];
   let keyCardExpanded = false;
 
-  // Etat enregistreur vocal
+  // Etat enregistreur vocal + transcription en direct
   let mediaRec = null;
+  let speechRec = null;
+  let speechBaseText = "";
+  let speechFinal = "";
   let recStream = null;
   let recChunks = [];
   let recBlob = null;
@@ -625,7 +628,43 @@
     if (aud) aud.removeAttribute("src");
   }
 
+  function stopSpeechLive() {
+    if (speechRec) {
+      try { speechRec.onend = null; speechRec.stop(); } catch (_) {}
+      speechRec = null;
+    }
+  }
+
+  function startSpeechLive() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const inp = document.getElementById("nb-live-input");
+    if (!SR || !inp) return;
+    try {
+      speechBaseText = inp.value.trim();
+      speechFinal = "";
+      speechRec = new SR();
+      speechRec.lang = "fr-FR";
+      speechRec.continuous = true;
+      speechRec.interimResults = true;
+      speechRec.onresult = (ev) => {
+        let interim = "";
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const piece = ev.results[i][0].transcript;
+          if (ev.results[i].isFinal) speechFinal += piece + " ";
+          else interim += piece;
+        }
+        const combined = (speechBaseText ? speechBaseText + " " : "") + (speechFinal + interim).trim();
+        inp.value = combined.slice(0, 1950);
+      };
+      speechRec.onerror = () => {};
+      speechRec.start();
+    } catch (_) {
+      speechRec = null;
+    }
+  }
+
   function stopMicStream() {
+    stopSpeechLive();
     if (recTimer) { clearInterval(recTimer); recTimer = null; }
     if (recStream) { recStream.getTracks().forEach(t => t.stop()); recStream = null; }
   }
@@ -642,6 +681,7 @@
     if (errEl) errEl.textContent = "";
 
     if (mediaRec && mediaRec.state === "recording") {
+      stopSpeechLive();
       mediaRec.stop();
       return;
     }
@@ -687,6 +727,7 @@
       };
 
       mediaRec.start();
+      startSpeechLive();
       btn.innerHTML = "&#x1F534; Arr&ecirc;ter (0:00 / 1:00)";
       btn.style.background = "rgba(220,38,38,0.22)";
       btn.style.borderColor = "#ef4444";
@@ -696,6 +737,7 @@
         recSec++;
         btn.innerHTML = "&#x1F534; Arr&ecirc;ter (" + fmtSec(recSec) + " / 1:00)";
         if (recSec >= MAX_VOICE_SEC && mediaRec && mediaRec.state === "recording") {
+          stopSpeechLive();
           mediaRec.stop();
         }
       }, 1000);
@@ -729,7 +771,7 @@
           </div>
 
           <form id="nb-live-form" style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;">
-            <textarea id="nb-live-input" class="input" rows="3" maxlength="2000" placeholder="Partagez un message &eacute;crit ou enregistrez un message vocal (1 min max)..." style="width:100%;resize:vertical;"></textarea>
+            <textarea id="nb-live-input" class="input" rows="3" maxlength="2000" placeholder="&Eacute;crivez votre message ou cliquez sur Message vocal (transcription automatique)..." style="width:100%;resize:vertical;"></textarea>
 
             <div id="nb-voice-preview" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-radius:10px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.30);">
               <span style="font-size:0.82rem;color:#00e5ff;font-weight:600;">&#x1F3A4; Vocal pr&ecirc;t :</span>
@@ -794,7 +836,9 @@
       let content = inp.value.trim();
       if (!content && !recBlob) return;
       if (!content && recBlob) {
-        content = "\uD83C\uDFA4 Message vocal" + (recSec > 0 ? " (" + recSec + " s)" : "");
+        content = "\uD83C\uDFA4 Message vocal" + (recSec > 0 ? " (" + recSec + " s)" : "") + " \u2014 transcription IA en cours...";
+      } else if (recBlob && !content.startsWith("\uD83C\uDFA4")) {
+        content = "\uD83C\uDFA4 " + content;
       }
 
       btn.disabled = true;
@@ -811,7 +855,7 @@
             room: activeRoom,
             author_name: id.name.slice(0, 60),
             author_key: id.key.slice(0, 64),
-            content: content,
+            content: content.slice(0, 1990),
             audio_url: audioUrl,
             is_admin: false,
             hidden: false
