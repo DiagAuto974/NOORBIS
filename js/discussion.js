@@ -442,6 +442,7 @@
 
   let activeRoom = "general";
   let liveMessages = [];
+  let keyCardExpanded = false;
 
   const esc = s => String(s || "")
     .replace(/&/g, "&amp;").replace(/</g, "&lt;")
@@ -475,11 +476,104 @@
   }
 
   function patchNetworkLabel() {
+    if (!document.body) return;
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let node;
     while ((node = walker.nextNode())) {
       if (/Mode\s+r[e\u00e9]seau\s*:\s*local/i.test(node.nodeValue)) {
         node.nodeValue = node.nodeValue.replace(/Mode\s+r[e\u00e9]seau\s*:\s*local/i, "Mode r\u00e9seau : Supabase (en direct)");
+      }
+    }
+  }
+
+  function findLegacyContainer(pattern) {
+    const live = document.getElementById("nb-live-supa-section");
+    const candidates = Array.from(document.querySelectorAll("section, .card, main > div"));
+    let best = null;
+    for (const el of candidates) {
+      if (live && (el === live || live.contains(el))) continue;
+      if (el.id === "nb-compact-id-bar") continue;
+      if (el.classList.contains("hero")) continue;
+      const txt = el.textContent || "";
+      if (pattern.test(txt)) {
+        if (!best || el.contains(best) === false) best = el;
+      }
+    }
+    return best;
+  }
+
+  function hideLegacyChatBlocks() {
+    const live = document.getElementById("nb-live-supa-section");
+    const patterns = [
+      /Nouvelle contribution/i,
+      /Analyser avec le Radar/i,
+      /Paroles Bouclier/i
+    ];
+    document.querySelectorAll("section, .card").forEach(el => {
+      if (live && (el === live || live.contains(el))) return;
+      if (el.classList.contains("hero")) return;
+      const txt = el.textContent || "";
+      if (patterns.some(p => p.test(txt)) && !/IDENTIT[E\u00c9]\s+SOUVERAINE\s+ACTIVE/i.test(txt)) {
+        el.style.display = "none";
+      }
+    });
+    ["#chat-section", "#local-chat", "#discussion-board", "#messages-panel"].forEach(sel => {
+      const el = document.querySelector(sel);
+      if (el && (!live || !live.contains(el))) el.style.display = "none";
+    });
+  }
+
+  function syncCompactIdentityBar() {
+    const id = readSovereignIdentity();
+    const idBlock = findLegacyContainer(/IDENTIT[E\u00c9]\s+SOUVERAINE\s+ACTIVE|Cr[e\u00e9]er mon identit[e\u00e9]|Cl[e\u00e9] souveraine/i);
+    let bar = document.getElementById("nb-compact-id-bar");
+
+    if (!id) {
+      if (bar) bar.style.display = "none";
+      if (idBlock) idBlock.style.display = "";
+      return;
+    }
+
+    // Connecte : creer/afficher la barre compacte 1 ligne et replier le gros bloc par defaut
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "nb-compact-id-bar";
+      bar.style.cssText = "max-width:1120px;margin:14px auto 0;padding:0 20px;";
+      bar.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;border-radius:12px;background:rgba(15,23,42,0.86);border:1px solid rgba(16,185,129,0.40);">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:0.9rem;">
+            <span style="color:#34d399;font-weight:700;">&#x25CF; Connect&eacute;</span>
+            <strong id="nb-cid-name" style="color:#00e5ff;"></strong>
+            <span style="color:var(--muted);font-size:0.82rem;">&bull; Supabase (en direct)</span>
+          </div>
+          <button id="nb-cid-toggle" type="button" class="btn btn-outline btn-sm" style="padding:5px 12px;font-size:0.82rem;">&#x1F511; Ma cl&eacute; / Compte &#x25BE;</button>
+        </div>
+      `;
+      const liveSec = document.getElementById("nb-live-supa-section");
+      if (liveSec && liveSec.parentNode) {
+        liveSec.parentNode.insertBefore(bar, liveSec);
+      }
+      bar.querySelector("#nb-cid-toggle").addEventListener("click", () => {
+        keyCardExpanded = !keyCardExpanded;
+        syncCompactIdentityBar();
+      });
+    }
+
+    bar.style.display = "";
+    const nmEl = bar.querySelector("#nb-cid-name");
+    if (nmEl) nmEl.textContent = id.name + " (" + id.key.slice(-4) + ")";
+    const tgBtn = bar.querySelector("#nb-cid-toggle");
+    if (tgBtn) {
+      tgBtn.innerHTML = keyCardExpanded
+        ? "&#x25B4; Masquer ma cl&eacute;"
+        : "&#x1F511; Ma cl&eacute; / Compte &#x25BE;";
+    }
+
+    if (idBlock) {
+      idBlock.style.display = keyCardExpanded ? "" : "none";
+      // Si l'utilisateur deplie sa cle, la placer juste sous la barre compacte
+      if (keyCardExpanded && bar.parentNode && idBlock.parentNode === bar.parentNode) {
+        bar.parentNode.insertBefore(idBlock, bar.nextSibling);
       }
     }
   }
@@ -505,14 +599,9 @@
     if (document.getElementById("nb-live-supa-section")) return;
     const main = document.querySelector("main") || document.body;
 
-    ["#chat-section", "#local-chat", "#discussion-board", "#messages-panel"].forEach(sel => {
-      const el = document.querySelector(sel);
-      if (el) el.style.display = "none";
-    });
-
     const sec = document.createElement("section");
     sec.id = "nb-live-supa-section";
-    sec.style.cssText = "padding:16px 0 42px;";
+    sec.style.cssText = "padding:14px 0 36px;";
     sec.innerHTML = `
       <div class="container">
         <div class="card" style="border-color:rgba(0,229,255,0.35);">
@@ -542,7 +631,16 @@
         </div>
       </div>
     `;
-    main.appendChild(sec);
+
+    // Placer TOUT EN HAUT juste apres le bandeau .hero (et non tout en bas)
+    const hero = document.querySelector(".hero");
+    if (hero && hero.parentNode) {
+      hero.parentNode.insertBefore(sec, hero.nextSibling);
+    } else if (main.firstElementChild) {
+      main.insertBefore(sec, main.firstElementChild);
+    } else {
+      main.appendChild(sec);
+    }
 
     sec.querySelectorAll("[data-room]").forEach(b => {
       b.addEventListener("click", () => {
@@ -564,7 +662,7 @@
 
       const id = readSovereignIdentity();
       if (!id) {
-        errEl.textContent = "Activez d'abord votre Identit\u00e9 Souveraine ci-dessus avant de publier.";
+        errEl.textContent = "Activez d'abord votre Identit\u00e9 Souveraine pour publier.";
         return;
       }
       const content = inp.value.trim();
@@ -595,11 +693,10 @@
       }
     });
 
-    syncIdentityHint();
+    syncAllUI();
     loadMessages();
     setInterval(() => {
-      patchNetworkLabel();
-      syncIdentityHint();
+      syncAllUI();
       loadMessages(true);
     }, 10000);
   }
@@ -611,8 +708,15 @@
     if (id) {
       hint.innerHTML = 'Connect&eacute; en tant que <strong style="color:var(--cyan);">' + esc(id.name) + '</strong> (' + esc(id.key.slice(0, 12)) + '...)';
     } else {
-      hint.textContent = "Cr\u00e9ez ou chargez votre Identit\u00e9 Souveraine ci-dessus pour publier.";
+      hint.textContent = "Cr\u00e9ez ou chargez votre Identit\u00e9 Souveraine ci-dessous pour publier.";
     }
+  }
+
+  function syncAllUI() {
+    patchNetworkLabel();
+    hideLegacyChatBlocks();
+    syncCompactIdentityBar();
+    syncIdentityHint();
   }
 
   async function loadMessages(silent = false) {
@@ -666,9 +770,9 @@
   }
 
   function init() {
-    patchNetworkLabel();
     mountLivePanel();
-    setTimeout(patchNetworkLabel, 600);
+    [150, 500, 1200, 2200].forEach(ms => setTimeout(syncAllUI, ms));
+    document.addEventListener("click", () => setTimeout(syncAllUI, 250), true);
   }
 
   if (document.readyState === "loading") {
