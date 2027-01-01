@@ -966,3 +966,109 @@
   }
 })();
 // --- NOORBIS_SUPABASE_LIVE_END ---
+
+// --- NOORBIS_KEY_DRAWER_START ---
+(() => {
+  function findIdentityEntries() {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      const raw = localStorage.getItem(k) || "";
+      if (raw.includes("NRB-")) {
+        out.push({ key: k, raw });
+      }
+    }
+    return out;
+  }
+
+  function extractIdentityInfo() {
+    const entries = findIdentityEntries();
+    for (const e of entries) {
+      try {
+        const obj = JSON.parse(e.raw);
+        const key = obj.key || obj.cle || obj.id || obj.token || "";
+        const pseudo = obj.pseudo || obj.name || obj.nom || obj.handle || "";
+        if (String(key).includes("NRB-")) {
+          return { pseudo: pseudo || "NOÖRBIS", key: String(key), storageKey: e.key };
+        }
+      } catch (_) {
+        const m = e.raw.match(/NRB-[A-Z0-9-]+/i);
+        if (m) return { pseudo: "NOÖRBIS", key: m[0], storageKey: e.key };
+      }
+    }
+    return null;
+  }
+
+  function ensureDrawer() {
+    const bar = document.getElementById("nb-compact-id-bar");
+    if (!bar) return;
+
+    let drawer = document.getElementById("nb-key-drawer");
+    if (!drawer) {
+      drawer = document.createElement("div");
+      drawer.id = "nb-key-drawer";
+      drawer.style.cssText = "display:none;margin-top:8px;padding:14px 16px;border-radius:12px;background:rgba(7,19,28,0.96);border:1px solid rgba(0,229,255,0.35);color:#e2e8f0;font-size:0.9rem;";
+      drawer.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <strong style="color:#00e5ff;">Identité Souveraine</strong>
+            <span id="nb-kd-pseudo" style="margin-left:8px;color:#cbd5e1;"></span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="nb-kd-copy" type="button" class="btn btn-outline btn-sm" style="padding:4px 10px;font-size:0.8rem;">Copier ma clé</button>
+            <button id="nb-kd-logout" type="button" class="btn btn-outline btn-sm" style="padding:4px 10px;font-size:0.8rem;border-color:#ef444466;color:#f87171;">Déconnexion</button>
+          </div>
+        </div>
+        <div id="nb-kd-key" style="font-family:monospace;padding:8px 12px;border-radius:8px;background:#020617;border:1px dashed rgba(0,229,255,0.45);color:#38bdf8;word-break:break-all;"></div>
+        <div id="nb-kd-msg" style="margin-top:6px;font-size:0.8rem;color:#34d399;min-height:18px;"></div>
+      `;
+      bar.appendChild(drawer);
+
+      drawer.querySelector("#nb-kd-copy").addEventListener("click", async () => {
+        const info = extractIdentityInfo();
+        if (!info) return;
+        try {
+          await navigator.clipboard.writeText(info.key);
+          drawer.querySelector("#nb-kd-msg").textContent = "Clé copiée dans le presse-papiers.";
+        } catch (_) {
+          drawer.querySelector("#nb-kd-msg").textContent = "Copie impossible : sélectionnez la clé ci-dessus.";
+        }
+      });
+
+      drawer.querySelector("#nb-kd-logout").addEventListener("click", () => {
+        const toRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          const raw = localStorage.getItem(k) || "";
+          if (raw.includes("NRB-") || /noorbis.*id|identite|sovereign/i.test(k)) {
+            toRemove.push(k);
+          }
+        }
+        toRemove.forEach(k => localStorage.removeItem(k));
+        location.reload();
+      });
+    }
+
+    const toggle = bar.querySelector("#nb-cid-toggle");
+    if (toggle && !toggle.dataset.nbDrawerBound) {
+      toggle.dataset.nbDrawerBound = "1";
+      toggle.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const isOpen = drawer.style.display === "block";
+        drawer.style.display = isOpen ? "none" : "block";
+        const info = extractIdentityInfo();
+        drawer.querySelector("#nb-kd-pseudo").textContent = info ? info.pseudo : "Non détectée";
+        drawer.querySelector("#nb-kd-key").textContent = info ? info.key : "Aucune clé NRB- trouvée dans le navigateur.";
+        toggle.innerHTML = isOpen ? "&#x1F511; Ma clé / Compte &#x25BE;" : "&#x25B4; Masquer ma clé";
+      }, true);
+    }
+  }
+
+  const obs = new MutationObserver(() => ensureDrawer());
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+  [200, 700, 1500, 3000].forEach(ms => setTimeout(ensureDrawer, ms));
+})();
+// --- NOORBIS_KEY_DRAWER_END ---
