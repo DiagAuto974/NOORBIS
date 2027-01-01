@@ -619,22 +619,10 @@
     );
   }
 
-  function closeOrReturnHome() {
+  function goHome() {
     if (leaving) return;
     leaving = true;
-    // Si ouvert depuis noorbis.com (rel="opener"), fermer cet onglet pour revenir sur l'onglet unique du site
-    try {
-      if (window.opener && !window.opener.closed) {
-        window.opener.focus();
-      }
-      window.close();
-    } catch (_) {}
-    // Secours si ouvert directement sans onglet parent (ex. favori ou PWA)
-    setTimeout(() => {
-      if (!window.closed) {
-        window.location.replace(HOME_URL);
-      }
-    }, 150);
+    window.location.href = HOME_URL;
   }
 
   function enterFs() {
@@ -650,7 +638,6 @@
     }
   }
 
-  // Barre flottante discrete (Accueil + Plein ecran)
   const bar = document.createElement("div");
   bar.id = "nb-fs-float-bar";
   bar.style.cssText = "position:fixed;top:12px;right:12px;z-index:2147483647;display:flex;gap:8px;align-items:center;";
@@ -658,11 +645,11 @@
   const btnHome = document.createElement("button");
   btnHome.type = "button";
   btnHome.textContent = "\u2190 Accueil";
-  btnHome.title = "Fermer l'application et revenir sur noorbis.com (touche \u00c9chap)";
+  btnHome.title = "Revenir sur noorbis.com (touche \u00c9chap)";
   btnHome.style.cssText = "padding:8px 12px;border-radius:999px;border:1px solid rgba(148,163,184,0.45);background:rgba(5,9,20,0.82);color:#E2E8F0;font:600 12px/1 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 6px 20px rgba(0,0,0,0.4);";
   btnHome.addEventListener("click", (e) => {
     e.stopPropagation();
-    closeOrReturnHome();
+    goHome();
   });
 
   const btnFs = document.createElement("button");
@@ -689,7 +676,7 @@
       btnHome.style.opacity = "1";
       if (wasFs) {
         wasFs = false;
-        closeOrReturnHome();
+        goHome();
       }
     }
   }
@@ -702,7 +689,7 @@
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopImmediatePropagation();
-      closeOrReturnHome();
+      goHome();
     }
   }, true);
 
