@@ -496,7 +496,7 @@
     let node;
     while ((node = walker.nextNode())) {
       if (/Mode\s+r[e\u00e9]seau\s*:\s*local/i.test(node.nodeValue)) {
-        node.nodeValue = node.nodeValue.replace(/Mode\s+r[e\u00e9]seau\s*:\s*local/i, "Mode r\u00e9seau : Supabase (en direct)");
+        node.nodeValue = node.nodeValue.replace(/Mode\s+r[e\u00e9]seau\s*:\s*local/i, "Mode r\u00e9seau : En direct");
       }
     }
   }
@@ -554,7 +554,7 @@
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:0.9rem;">
             <span style="color:#34d399;font-weight:700;">&#x25CF; Connect&eacute;</span>
             <strong id="nb-cid-name" style="color:#00e5ff;"></strong>
-            <span style="color:var(--muted);font-size:0.82rem;">&bull; Supabase (en direct)</span>
+            <span style="color:var(--muted);font-size:0.82rem;">&bull; En direct</span>
           </div>
           <button id="nb-cid-toggle" type="button" class="btn btn-outline btn-sm" style="padding:5px 12px;font-size:0.82rem;">&#x1F511; Ma cl&eacute; / Compte &#x25BE;</button>
         </div>
@@ -760,7 +760,7 @@
         <div class="card" style="border-color:rgba(0,229,255,0.35);">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
             <div>
-              <span class="badge" style="background:rgba(16,185,129,0.16);color:#34d399;border:1px solid rgba(16,185,129,0.45);">&#x25CF; EN DIRECT &bull; SUPABASE</span>
+              <span class="badge" style="background:rgba(16,185,129,0.16);color:#34d399;border:1px solid rgba(16,185,129,0.45);">&#x25CF; EN DIRECT</span>
               <h2 style="margin:8px 0 4px;font-size:1.35rem;">Espace d'&eacute;changes de la Communaut&eacute;</h2>
               <p id="nb-live-status" style="margin:0;font-size:0.88rem;color:var(--muted);">Connexion au fil communautaire...</p>
             </div>
