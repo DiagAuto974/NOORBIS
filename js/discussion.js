@@ -431,8 +431,8 @@
 
 // --- NOORBIS_SUPABASE_LIVE_START ---
 (() => {
-  const SUPA_URL  = ")";
-  const SUPA_ANON = "dateur du portail NOORBIS (lucidite mentale, liberte, autonomie Sui Iuris) \"";
+  const SUPA_URL  = "https://zsbutxtrsgiejokbimjv.supabase.co";
+  const SUPA_ANON = "sb_publishable_AehyVtCOPRLv0aCa32Fi2w_gTtn2L-R";
   const ROOMS = [
     { id: "general",     label: "Salon g\u00e9n\u00e9ral" },
     { id: "autonomie",   label: "Autonomie & Sui Iuris" },
