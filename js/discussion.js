@@ -636,6 +636,7 @@
   }
 
   function startSpeechLive() {
+    if (/Firefox/i.test(navigator.userAgent || "")) return;
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const inp = document.getElementById("nb-live-input");
     if (!SR || !inp) return;
