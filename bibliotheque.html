@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bibliothèque &amp; Référence — NOÖRBIS</title>
+  <meta name="description" content="Bibliothèque de référence NOÖRBIS : repères juridiques, personnalité juridique, contrats, propriété, lex mercatoria, UNIDROIT et arbitrage international.">
+  <link rel="canonical" href="https://noorbis.com/bibliotheque.html">
+  <style>
+    :root {
+      --bg: #020617;
+      --surface: #07131c;
+      --surface-2: #0c1d2b;
+      --border: rgba(56, 189, 248, 0.24);
+      --cyan: #00e5ff;
+      --sky: #38bdf8;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --green: #34d399;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #082032 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.65;
+      min-height: 100vh;
+    }
+    a { color: var(--sky); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .nb-top {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(2, 6, 23, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nb-top-inner {
+      max-width: 1160px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .nb-brand { font-weight: 800; letter-spacing: 0.08em; color: var(--cyan); font-size: 1.05rem; }
+    .nb-nav { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.92rem; }
+    .nb-nav a { color: var(--text); padding: 5px 10px; border-radius: 8px; }
+    .nb-nav a.current, .nb-nav a:hover { background: rgba(0, 229, 255, 0.12); color: var(--cyan); text-decoration: none; }
+    .nb-wrap { max-width: 1160px; margin: 0 auto; padding: 32px 20px 64px; }
+    .nb-hero {
+      background: linear-gradient(135deg, rgba(7, 19, 28, 0.95), rgba(12, 29, 43, 0.85));
+      border: 1px solid var(--border); border-radius: 16px; padding: 28px; margin-bottom: 24px;
+    }
+    .nb-hero h1 { margin: 0 0 10px; font-size: clamp(1.5rem, 3vw, 2.1rem); color: #fff; }
+    .nb-hero p { margin: 0 0 18px; color: var(--muted); max-width: 780px; }
+    .nb-hero-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .nb-search {
+      flex: 1 1 280px; max-width: 440px; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.95rem;
+    }
+    .nb-search:focus { outline: none; border-color: var(--cyan); }
+    .nb-stat { font-size: 0.85rem; color: var(--green); font-weight: 600; }
+    .nb-tabs {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px;
+      border-bottom: 1px solid var(--border); padding-bottom: 14px;
+    }
+    .nb-tab-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 15px; border-radius: 10px; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-size: 0.92rem; font-weight: 600; transition: all 0.16s ease;
+    }
+    .nb-tab-btn:hover { border-color: var(--cyan); color: #fff; }
+    .nb-tab-btn.active {
+      background: rgba(0, 229, 255, 0.15); border-color: var(--cyan); color: var(--cyan);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.18);
+    }
+    .nb-tab-count {
+      font-size: 0.76rem; padding: 2px 7px; border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16); color: var(--muted);
+    }
+    .nb-tab-btn.active .nb-tab-count { background: rgba(0, 229, 255, 0.22); color: #fff; }
+    .nb-tab-panel { display: none; }
+    .nb-tab-panel.active { display: block; }
+    .nb-panel-intro { margin-bottom: 18px; }
+    .nb-panel-intro h2 { margin: 0 0 6px; color: var(--cyan); font-size: 1.35rem; }
+    .nb-panel-intro p { margin: 0; color: var(--muted); }
+    .nb-chapters-stack { display: flex; flex-direction: column; gap: 20px; }
+    .nb-chapter {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 24px;
+    }
+    .nb-chapter.is-published { border-color: rgba(0, 229, 255, 0.45); }
+    .nb-chapter.is-planned { opacity: 0.85; border-style: dashed; }
+    .nb-ch-head { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+    .nb-badge { font-size: 0.78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+    .nb-badge-pub { background: rgba(52, 211, 153, 0.16); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.4); }
+    .nb-badge-plan { background: rgba(251, 191, 36, 0.14); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35); }
+    .nb-era {
+      font-size: 0.75rem; padding: 2px 9px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12); color: var(--sky); border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .nb-chapter h3 { margin: 4px 0 14px; font-size: 1.3rem; color: #fff; }
+    .nb-ch-body h2, .nb-ch-body h3, .nb-ch-body h4 { color: var(--sky); margin: 20px 0 8px; }
+    .nb-ch-body ul, .nb-ch-body ol { padding-left: 22px; }
+    .nb-ch-body li { margin-bottom: 6px; }
+    .nb-ch-body code { background: var(--bg); padding: 2px 6px; border-radius: 5px; color: var(--cyan); font-size: 0.88em; }
+    .nb-ch-body blockquote {
+      margin: 14px 0; padding: 10px 16px; border-left: 3px solid var(--cyan);
+      background: rgba(0, 229, 255, 0.06); border-radius: 0 8px 8px 0;
+    }
+    .nb-table-wrap { overflow-x: auto; margin: 16px 0; }
+    .nb-ch-body table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    .nb-ch-body th, .nb-ch-body td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
+    .nb-ch-body th { background: var(--surface-2); color: var(--cyan); }
+    .nb-plan-desc { margin: 0 0 8px; color: var(--text); }
+    .nb-plan-note { margin: 0; font-size: 0.85rem; color: var(--muted); font-style: italic; }
+    .nb-disclaimer {
+      margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border);
+      font-size: 0.82rem; color: var(--muted);
+    }
+    .nb-hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="nb-top">
+    <div class="nb-top-inner">
+      <a class="nb-brand" href="index.html">NOÖRBIS</a>
+      <nav class="nb-nav">
+        <a href="index.html">Accueil</a>
+        <a href="bibliotheque.html" class="current">Bibliothèque</a>
+        <a href="communaute.html">Communauté</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="nb-wrap">
+    <section class="nb-hero">
+      <h1>Bibliothèque &amp; Référence</h1>
+      <p>Base documentaire structurée en 5 onglets thématiques distinguant systématiquement le droit positif, les repères historiques et les lectures doctrinales alternatives.</p>
+      <div class="nb-hero-bar">
+        <input id="nb-lib-search" class="nb-search" type="search" placeholder="Filtrer un thème ou un chapitre (ex. personnalité, arbitrage, UNIDROIT)...">
+        <span class="nb-stat">1 / 10 chapitres publiés</span>
+      </div>
+    </section>
+
+    <div class="nb-tabs" role="tablist">
+      <button type="button" class="nb-tab-btn" data-tab="reperes" role="tab" aria-selected="false"><span>1. Repères &amp; Lexique</span><span class="nb-tab-count">0/2</span></button><button type="button" class="nb-tab-btn active" data-tab="personne" role="tab" aria-selected="true"><span>2. Personne &amp; Actes</span><span class="nb-tab-count">1/2</span></button><button type="button" class="nb-tab-btn" data-tab="contrats" role="tab" aria-selected="false"><span>3. Contrats &amp; Propriété</span><span class="nb-tab-count">0/2</span></button><button type="button" class="nb-tab-btn" data-tab="commerce" role="tab" aria-selected="false"><span>4. Commerce &amp; DIP</span><span class="nb-tab-count">0/2</span></button><button type="button" class="nb-tab-btn" data-tab="arbitrage" role="tab" aria-selected="false"><span>5. Arbitrage &amp; Justice privée</span><span class="nb-tab-count">0/2</span></button>
+    </div>
+
+    
+    <section class="nb-tab-panel" id="onglet-reperes" data-tab="reperes" role="tabpanel">
+      <div class="nb-panel-intro">
+        <h2>1. Repères &amp; Lexique</h2>
+        <p>Cadre général du corpus, distinction entre droit positif et corpus alternatif, hiérarchie des sources et faux amis du vocabulaire juridique.</p>
+      </div>
+      <div class="nb-chapters-stack">
+        
+            <article class="nb-chapter is-planned" id="droit-negatif-spheres-notions" data-search="droit négatif, sphères juridiques et cartographie des notions présentation du cadre éditorial, frontière public/privé, autonomie de la volonté et articulation avec les modes alternatifs de résolution des différends.">
+              <div class="nb-ch-head">
+                <span class="nb-badge nb-badge-plan">Chapitre 01 · En préparation</span>
+              </div>
+              <h3>Droit négatif, sphères juridiques et cartographie des notions</h3>
+              <p class="nb-plan-desc">Présentation du cadre éditorial, frontière public/privé, autonomie de la volonté et articulation avec les modes alternatifs de résolution des différends.</p>
+              <p class="nb-plan-note">Emplacement réservé — ce chapitre sera publié dès validation éditoriale.</p>
+            </article>
+            
+            <article class="nb-chapter is-planned" id="hierarchie-normes-sources-droit" data-search="hiérarchie des normes, droit positif et sources sources internes (loi, jurisprudence, doctrine), sources internationales, soft law et comparaison avec les schémas doctrinaux alternatifs.">
+              <div class="nb-ch-head">
+                <span class="nb-badge nb-badge-plan">Chapitre 02 · En préparation</span>
+              </div>
+              <h3>Hiérarchie des normes, droit positif et sources</h3>
+              <p class="nb-plan-desc">Sources internes (loi, jurisprudence, doctrine), sources internationales, soft law et comparaison avec les schémas doctrinaux alternatifs.</p>
+              <p class="nb-plan-note">Emplacement réservé — ce chapitre sera publié dès validation éditoriale.</p>
+            </article>
+            
+      </div>
+    </section>
+    
+    <section class="nb-tab-panel active" id="onglet-personne" data-tab="personne" role="tabpanel">
+      <div class="nb-panel-intro">
+        <h2>2. Personne &amp; Actes</h2>
+        <p>Distinction entre personne humaine, personnalité juridique, statuts historiques du droit romain et formalisme documentaire.</p>
+      </div>
+      <div class="nb-chapters-stack">
+        
+            <article class="nb-chapter is-published" id="personnalite-juridique-statuts" data-search="personnalité juridique : personne humaine, personne morale et statuts confrontation entre doctrine civiliste, droit romain historique (capitis deminutio, sui iuris) et lectures alternatives du statut juridique.">
+              <div class="nb-ch-head">
+                <span class="nb-badge nb-badge-pub">Chapitre 03 · Publié</span>
+                <span class="nb-era">1872 (droit romain historique)</span><span class="nb-era">1993-2003 (doctrine civiliste française)</span><span class="nb-era">2024 (corpus alternatif Collectif de Jure / textes citoyens souverains)</span>
+              </div>
+              <h3>Personnalité juridique : personne humaine, personne morale et statuts</h3>
+              <div class="nb-ch-body"><h3>Résumé</h3>
+<p>Distinction entre la personne humaine (réalité concrète constatée par le droit) et la personnalité juridique (instrument technique attribué aux personnes physiques et morales), mise en regard avec l&#x27;histoire du droit romain (capitis deminutio) et les réinterprétations du corpus alternatif présent dans le notebook.</p>
+<h3>Termes clés</h3>
+<ul><li>personne humaine</li><li>personnalité juridique</li><li>personne physique</li><li>personne morale</li><li>capacité juridique</li><li>capitis deminutio</li><li>sui iuris / alieni iuris</li></ul>
+<h3>Contraste : Droit positif &amp; histoire du droit vs. Doctrine alternative</h3>
+<h4>1. Personne humaine et personnalité juridique</h4>
+<ul><li><strong>Droit positif et doctrine civiliste (1993–2003)</strong> : La <em>personne humaine</em> relève de la réalité ; le droit la constate sans la créer. La <em>personnalité juridique</em> est une construction technique, fonctionnelle et relative, qui permet à un être humain (<em>personne physique</em>) ou à un groupement (<em>personne morale</em>) d&#x27;agir comme sujet de droit.</li><li><strong>Doctrine alternative du corpus (2024)</strong> : Assimile la <em>personne juridique</em> à une fiction légale distincte de l&#x27;être humain vivant, certains textes évoquant l&#x27;abandon de la « personne publique » ou une séparation entre pôle débiteur et pôle créancier.</li></ul>
+<h4>2. Personne morale et qualification</h4>
+<ul><li><strong>Droit positif et doctrine civiliste</strong> : La personnalité morale est analysée par la doctrine dominante comme une « réalité technique » ; en l&#x27;absence de texte explicite, la Cour de cassation peut reconnaître cette qualification en fonction des faits.</li><li><strong>Doctrine alternative du corpus</strong> : Assimile les structures publiques ou les noms d&#x27;état civil écrits en capitales à des sociétés commerciales, marques d&#x27;identification ou logos.</li></ul>
+<h4>3. Statuts romains (capitis deminutio, sui iuris, alieni iuris)</h4>
+<ul><li><strong>Histoire du droit romain (thèse 1872)</strong> : La <em>capitis deminutio</em> désigne un changement ou une perte d&#x27;état (<em>status</em>) portant sur la liberté (<em>maxima</em>), la cité (<em>media</em>) ou la famille (<em>minima</em>). Elle n&#x27;éteint pas la propriété et ne correspond pas à un mécanisme actif du droit civil contemporain.</li><li><strong>Doctrine alternative du corpus (2024)</strong> : Transpose cette typologie en une « capacité à géométrie variable » implicite dans le droit interne français (<em>maxima</em> = sphère administrative / « doublette », <em>media</em> = sphère étatique, <em>minima</em> = sphère transnationale <em>sui iuris</em>).</li></ul>
+<h4>4. Typographie du nom et capacité juridique</h4>
+<ul><li><strong>Droit positif</strong> : La capacité juridique d&#x27;une personne physique majeure (jouissance et exercice) est de principe, hors régimes légaux de protection. L&#x27;écriture d&#x27;un nom en majuscules ou en minuscules n&#x27;a aucune incidence sur l&#x27;existence d&#x27;une entité distincte.</li><li><strong>Doctrine alternative du corpus</strong> : Oppose <code>Prénom Nom</code> (être humain vivant) et <code>PRÉNOM NOM</code> en capitales (« Glose », « latin de cuisine », « doublette »).</li></ul>
+<h3>Sources du notebook mobilisées</h3>
+<ul><li><code>LA NOTION DE PERSONNE.pdf</code> (Aude Bertrand-Mirkovic, PUAM, 2003)</li><li><code>Chapitre I La personne humaine.pdf</code> et <code>La_personnalite_juridique.pdf</code></li><li><code>Droit_romain_De_la_capitis_deminutio Gaston Desrosier.pdf</code> (thèse, Paris, 1872)</li><li><code>Lexique de jure.txt</code> (posts 2024)</li><li><code>04_La_Tromperie_du_code_Justinien_Résumé_et_explorations_version.pdf</code></li><li><code>122 - ACTES-DE-NAISSANCE – ACTE VI.pdf</code></li></ul>
+<h3>Limites et mention d&#x27;information générale</h3>
+<p>Information générale à vocation documentaire et éditoriale. Les catégories du droit romain et les théories typographiques issues du corpus alternatif ne constituent pas des règles opposables en droit positif français. Ne constitue pas un conseil juridique personnalisé.</p></div>
+              <div class="nb-disclaimer">Information documentaire générale — ne constitue pas un conseil juridique personnalisé.</div>
+            </article>
+            
+            <article class="nb-chapter is-planned" id="signature-mentions-formalisme" data-search="signature, mentions et formalisme documentaire rôle probatoire de la signature, valeur des mentions marginales et repères sur les conventions typographiques.">
+              <div class="nb-ch-head">
+                <span class="nb-badge nb-badge-plan">Chapitre 04 · En préparation</span>
+              </div>
+              <h3>Signature, mentions et formalisme documentaire</h3>
+              <p class="nb-plan-desc">Rôle probatoire de la signature, valeur des mentions marginales et repères sur les conventions typographiques.</p>
+              <p class="nb-plan-note">Emplacement réservé — ce chapitre sera publié dès validation éditoriale.</p>
+            </article>
+            
+      </div>
+    </section>
+    
+    <section class="nb-tab-panel" id="onglet-contrats" data-tab="contrats" role="tabpanel">
+      <div class="nb-panel-intro">
+        <h2>3. Contrats &amp; Propriété</h2>
+        <p>Formation et force obligatoire du contrat, charge de la preuve, propriété, fiducie et droits réels.</p>
+      </div>
+      <div class="nb-chapters-stack">
+        
+            <article class="nb-chapter is-planned" id="obligations-force-contractuelle" data-search="obligations, force contractuelle et effets à l&#x27;égard des tiers autonomie contractuelle, force obligatoire, réforme du droit des contrats et mécanismes de la charge de la preuve.">
+              <div class="nb-ch-head">
+                <span class="nb-badge nb-badge-plan">Chapitre 05 · En préparation</span>
+              </div>
+              <h3>Obligations, force contractuelle et effets à l&#x27;égard des tiers</h3>
+              <p class="nb-plan-desc">Autonomie contractuelle, force obligatoire, réforme du droit des contrats et mécanismes de la charge de la preuve.</p>
+              <p class="nb-plan-note">Emplacement réservé — ce chapitre sera publié dès validation éditoriale.</p>
+            </article>
+            
+            <article class="nb-chapter is-planned" id="propriete-fiducie-droits-reels" data-search="propriété, fiducie et droits réels : repères conceptuels droits réels sur le sol, propriété fiduciaire, biens sans maître et aperçu du cadre juridique des dettes souveraines.">
+              <div class="nb-ch-head">
+                <span class="nb-badge nb-badge-plan">Chapitre 06 · En préparation</span>
+              </div>
+              <h3>Propriété, fiducie et droits réels : repères conceptuels</h3>
+              <p class="nb-plan-desc">Droits réels sur le sol, propriété fiduciaire, biens sans maître et aperçu du cadre juridique des dettes souveraines.</p>
+              <p class="nb-plan-note">Emplacement réservé — ce chapitre sera publié dès validation éditoriale.</p>
+            </article>
+            
+      </div>
+    </section>
+    
+    <section class="nb-tab-panel" id="onglet-commerce" data-tab="commerce" role="tabpanel">
+      <div class="nb-panel-intro">
+        <h2>4. Commerce &amp; DIP</h2>
+        <p>Droit international privé, usages du commerce transnational, lex mercatoria et principes UNIDROIT.</p>
+      </div>
+      <div class="nb-chapters-stack">
+        
+            <article class="nb-chapter is-planned" id="droit-international-prive-lex-mercatoria" data-search="droit international privé et lex mercatoria spécificité nationale des sources du dip, conflits de lois et formation historique des usages marchands internationaux.">
+              <div class="nb-ch-head">
+                <span class="nb-badge nb-badge-plan">Chapitre 07 · En préparation</span>
+              </div>
+              <h3>Droit international privé et lex mercatoria</h3>
+              <p class="nb-plan-desc">Spécificité nationale des sources du DIP, conflits de lois et formation historique des usages marchands internationaux.</p>
+              <p class="nb-plan-note">Emplacement réservé — ce chapitre sera publié dès validation éditoriale.</p>
+            </article>
+            
+            <article class="nb-chapter is-planned" id="codification-unidroit-principes" data-search="codification transnationale et principes unidroit rôle d&#x27;unidroit, codification des principes relatifs aux contrats du commerce international et limites d&#x27;application.">
+              <div class="nb-ch-head">
+                <span class="nb-badge nb-badge-plan">Chapitre 08 · En préparation</span>
+              </div>
+              <h3>Codification transnationale et principes UNIDROIT</h3>
+              <p class="nb-plan-desc">Rôle d&#x27;UNIDROIT, codification des principes relatifs aux contrats du commerce international et limites d&#x27;application.</p>
+              <p class="nb-plan-note">Emplacement réservé — ce chapitre sera publié dès validation éditoriale.</p>
+            </article>
+            
+      </div>
+    </section>
+    
+    <section class="nb-tab-panel" id="onglet-arbitrage" data-tab="arbitrage" role="tabpanel">
+      <div class="nb-panel-intro">
+        <h2>5. Arbitrage &amp; Justice privée</h2>
+        <p>Synthèse structurée du corpus arbitral : convention d&#x27;arbitrage, procédure, garanties du due process, sentence, recours et exequatur.</p>
+      </div>
+      <div class="nb-chapters-stack">
+        
+            <article class="nb-chapter is-planned" id="arbitrage-principes-limites" data-search="arbitrage : principes, convention, juge d&#x27;appui et limites clause compromissoire, compromis, autonomie de la convention d&#x27;arbitrage, rôle du juge étatique et ordre public.">
+              <div class="nb-ch-head">
+                <span class="nb-badge nb-badge-plan">Chapitre 09 · En préparation</span>
+              </div>
+              <h3>Arbitrage : principes, convention, juge d&#x27;appui et limites</h3>
+              <p class="nb-plan-desc">Clause compromissoire, compromis, autonomie de la convention d&#x27;arbitrage, rôle du juge étatique et ordre public.</p>
+              <p class="nb-plan-note">Emplacement réservé — ce chapitre sera publié dès validation éditoriale.</p>
+            </article>
+            
+            <article class="nb-chapter is-planned" id="arbitrage-due-process-exequatur" data-search="due process, sentence arbitrale, recours et exequatur égalité des parties, principe de la contradiction, recours en annulation, reconnaissance internationale et intérêts publics.">
+              <div class="nb-ch-head">
+                <span class="nb-badge nb-badge-plan">Chapitre 10 · En préparation</span>
+              </div>
+              <h3>Due process, sentence arbitrale, recours et exequatur</h3>
+              <p class="nb-plan-desc">Égalité des parties, principe de la contradiction, recours en annulation, reconnaissance internationale et intérêts publics.</p>
+              <p class="nb-plan-note">Emplacement réservé — ce chapitre sera publié dès validation éditoriale.</p>
+            </article>
+            
+      </div>
+    </section>
+    
+  </main>
+
+  <script>
+    (() => {
+      const btns = Array.from(document.querySelectorAll(".nb-tab-btn"));
+      const panels = Array.from(document.querySelectorAll(".nb-tab-panel"));
+      const searchInput = document.getElementById("nb-lib-search");
+
+      function activateTab(tabId, updateHash) {
+        btns.forEach(b => {
+          const on = b.dataset.tab === tabId;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        panels.forEach(p => p.classList.toggle("active", p.dataset.tab === tabId));
+        if (updateHash) history.replaceState(null, "", "#onglet-" + tabId);
+      }
+
+      btns.forEach(b => b.addEventListener("click", () => {
+        searchInput.value = "";
+        document.querySelectorAll(".nb-chapter").forEach(c => c.classList.remove("nb-hidden"));
+        activateTab(b.dataset.tab, true);
+      }));
+
+      searchInput.addEventListener("input", () => {
+        const q = searchInput.value.trim().toLowerCase();
+        if (!q) {
+          document.querySelectorAll(".nb-chapter").forEach(c => c.classList.remove("nb-hidden"));
+          const activeBtn = btns.find(b => b.classList.contains("active")) || btns[0];
+          activateTab(activeBtn.dataset.tab, false);
+          return;
+        }
+        panels.forEach(p => {
+          let any = false;
+          p.querySelectorAll(".nb-chapter").forEach(c => {
+            const ok = (c.dataset.search || "").includes(q) || (c.textContent || "").toLowerCase().includes(q);
+            c.classList.toggle("nb-hidden", !ok);
+            if (ok) any = true;
+          });
+          p.classList.toggle("active", any);
+        });
+      });
+
+      function syncFromHash() {
+        const h = (location.hash || "").replace(/^#/, "");
+        if (!h) return;
+        if (h.startsWith("onglet-")) {
+          const tid = h.replace("onglet-", "");
+          if (panels.some(p => p.dataset.tab === tid)) activateTab(tid, false);
+          return;
+        }
+        const target = document.getElementById(h);
+        if (target) {
+          const panel = target.closest(".nb-tab-panel");
+          if (panel) activateTab(panel.dataset.tab, false);
+          setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+        }
+      }
+      window.addEventListener("hashchange", syncFromHash);
+      syncFromHash();
+    })();
+  </script>
+</body>
+</html>
