@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bibliothèque &amp; Référence — NOÖRBIS</title>
-  <meta name="description" content="Bibliothèque de référence NOÖRBIS : repères juridiques, personnalité juridique, contrats, propriété, lex mercatoria, UNIDROIT et arbitrage international.">
+  <meta name="description" content="Bibliothèque de référence NOÖRBIS en 10 chapitres : droit négatif, hiérarchie des normes, personnalité juridique, signature, contrats, propriété, fiducie, lex mercatoria, UNIDROIT et arbitrage.">
   <link rel="canonical" href="https://noorbis.com/bibliotheque.html">
   <style>
     :root {
@@ -37,56 +37,54 @@
       border-bottom: 1px solid var(--border);
     }
     .nb-top-inner {
-      max-width: 1160px; margin: 0 auto; padding: 14px 20px;
+      max-width: 1180px; margin: 0 auto; padding: 14px 20px;
       display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
     }
     .nb-brand { font-weight: 800; letter-spacing: 0.08em; color: var(--cyan); font-size: 1.05rem; }
     .nb-nav { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.92rem; }
     .nb-nav a { color: var(--text); padding: 5px 10px; border-radius: 8px; }
     .nb-nav a.current, .nb-nav a:hover { background: rgba(0, 229, 255, 0.12); color: var(--cyan); text-decoration: none; }
-    .nb-wrap { max-width: 1160px; margin: 0 auto; padding: 32px 20px 64px; }
+    .nb-wrap { max-width: 1180px; margin: 0 auto; padding: 30px 20px 64px; }
     .nb-hero {
       background: linear-gradient(135deg, rgba(7, 19, 28, 0.95), rgba(12, 29, 43, 0.85));
-      border: 1px solid var(--border); border-radius: 16px; padding: 28px; margin-bottom: 24px;
+      border: 1px solid var(--border); border-radius: 16px; padding: 26px; margin-bottom: 22px;
     }
-    .nb-hero h1 { margin: 0 0 10px; font-size: clamp(1.5rem, 3vw, 2.1rem); color: #fff; }
-    .nb-hero p { margin: 0 0 18px; color: var(--muted); max-width: 780px; }
+    .nb-hero h1 { margin: 0 0 8px; font-size: clamp(1.5rem, 3vw, 2.1rem); color: #fff; }
+    .nb-hero p { margin: 0 0 16px; color: var(--muted); max-width: 800px; }
     .nb-hero-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
     .nb-search {
-      flex: 1 1 280px; max-width: 440px; padding: 10px 14px; border-radius: 10px;
+      flex: 1 1 280px; max-width: 460px; padding: 10px 14px; border-radius: 10px;
       border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.95rem;
     }
     .nb-search:focus { outline: none; border-color: var(--cyan); }
-    .nb-stat { font-size: 0.85rem; color: var(--green); font-weight: 600; }
+    .nb-stat { font-size: 0.86rem; color: var(--green); font-weight: 600; }
     .nb-tabs {
-      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px;
-      border-bottom: 1px solid var(--border); padding-bottom: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
     }
     .nb-tab-btn {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 10px 15px; border-radius: 10px; cursor: pointer;
+      display: flex; align-items: center; gap: 8px; text-align: left;
+      padding: 10px 13px; border-radius: 10px; cursor: pointer;
       border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      font-size: 0.92rem; font-weight: 600; transition: all 0.16s ease;
+      font-size: 0.88rem; font-weight: 600; transition: all 0.16s ease;
     }
     .nb-tab-btn:hover { border-color: var(--cyan); color: #fff; }
     .nb-tab-btn.active {
       background: rgba(0, 229, 255, 0.15); border-color: var(--cyan); color: var(--cyan);
       box-shadow: 0 0 14px rgba(0, 229, 255, 0.18);
     }
-    .nb-tab-count {
-      font-size: 0.76rem; padding: 2px 7px; border-radius: 999px;
-      background: rgba(148, 163, 184, 0.16); color: var(--muted);
-    }
-    .nb-tab-btn.active .nb-tab-count { background: rgba(0, 229, 255, 0.22); color: #fff; }
+    .nb-dot { width: 8px; height: 8px; border-radius: 999px; flex: 0 0 8px; }
+    .nb-dot-pub { background: var(--green); box-shadow: 0 0 6px rgba(52, 211, 153, 0.65); }
+    .nb-dot-plan { background: var(--amber); opacity: 0.75; }
     .nb-tab-panel { display: none; }
     .nb-tab-panel.active { display: block; }
-    .nb-panel-intro { margin-bottom: 18px; }
-    .nb-panel-intro h2 { margin: 0 0 6px; color: var(--cyan); font-size: 1.35rem; }
-    .nb-panel-intro p { margin: 0; color: var(--muted); }
-    .nb-chapters-stack { display: flex; flex-direction: column; gap: 20px; }
     .nb-chapter {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; padding: 24px;
+      border-radius: 14px; padding: 26px; margin-bottom: 18px;
     }
     .nb-chapter.is-published { border-color: rgba(0, 229, 255, 0.45); }
     .nb-chapter.is-planned { opacity: 0.85; border-style: dashed; }
@@ -98,7 +96,7 @@
       font-size: 0.75rem; padding: 2px 9px; border-radius: 999px;
       background: rgba(56, 189, 248, 0.12); color: var(--sky); border: 1px solid rgba(56, 189, 248, 0.25);
     }
-    .nb-chapter h3 { margin: 4px 0 14px; font-size: 1.3rem; color: #fff; }
+    .nb-chapter h2 { margin: 4px 0 14px; font-size: 1.4rem; color: #fff; }
     .nb-ch-body h2, .nb-ch-body h3, .nb-ch-body h4 { color: var(--sky); margin: 20px 0 8px; }
     .nb-ch-body ul, .nb-ch-body ol { padding-left: 22px; }
     .nb-ch-body li { margin-bottom: 6px; }
@@ -135,32 +133,27 @@
   <main class="nb-wrap">
     <section class="nb-hero">
       <h1>Bibliothèque &amp; Référence</h1>
-      <p>Base documentaire structurée en 5 onglets thématiques distinguant systématiquement le droit positif, les repères historiques et les lectures doctrinales alternatives.</p>
+      <p>Base documentaire en 10 chapitres directs distinguant systématiquement le droit positif, les repères historiques et les lectures doctrinales alternatives.</p>
       <div class="nb-hero-bar">
-        <input id="nb-lib-search" class="nb-search" type="search" placeholder="Filtrer un thème ou un chapitre (ex. personnalité, arbitrage, UNIDROIT)...">
+        <input id="nb-lib-search" class="nb-search" type="search" placeholder="Filtrer un thème ou un chapitre (ex. personnalité, fiducie, arbitrage, UNIDROIT)...">
         <span class="nb-stat">10 / 10 chapitres publiés</span>
       </div>
     </section>
 
     <div class="nb-tabs" role="tablist">
-      <button type="button" class="nb-tab-btn active" data-tab="reperes" role="tab" aria-selected="true"><span>1. Repères &amp; Lexique</span><span class="nb-tab-count">2/2</span></button><button type="button" class="nb-tab-btn" data-tab="personne" role="tab" aria-selected="false"><span>2. Personne &amp; Actes</span><span class="nb-tab-count">2/2</span></button><button type="button" class="nb-tab-btn" data-tab="contrats" role="tab" aria-selected="false"><span>3. Contrats &amp; Propriété</span><span class="nb-tab-count">2/2</span></button><button type="button" class="nb-tab-btn" data-tab="commerce" role="tab" aria-selected="false"><span>4. Commerce &amp; DIP</span><span class="nb-tab-count">2/2</span></button><button type="button" class="nb-tab-btn" data-tab="arbitrage" role="tab" aria-selected="false"><span>5. Arbitrage &amp; Justice privée</span><span class="nb-tab-count">2/2</span></button>
+      <button type="button" class="nb-tab-btn active" data-tab="01" role="tab" aria-selected="true" title="Publié"><span class="nb-dot nb-dot-pub" aria-hidden="true"></span><span>01. Droit négatif &amp; Sphères</span></button><button type="button" class="nb-tab-btn" data-tab="02" role="tab" aria-selected="false" title="Publié"><span class="nb-dot nb-dot-pub" aria-hidden="true"></span><span>02. Hiérarchie des normes</span></button><button type="button" class="nb-tab-btn" data-tab="03" role="tab" aria-selected="false" title="Publié"><span class="nb-dot nb-dot-pub" aria-hidden="true"></span><span>03. Personnalité juridique</span></button><button type="button" class="nb-tab-btn" data-tab="04" role="tab" aria-selected="false" title="Publié"><span class="nb-dot nb-dot-pub" aria-hidden="true"></span><span>04. Signature &amp; Formalisme</span></button><button type="button" class="nb-tab-btn" data-tab="05" role="tab" aria-selected="false" title="Publié"><span class="nb-dot nb-dot-pub" aria-hidden="true"></span><span>05. Contrats &amp; Preuve</span></button><button type="button" class="nb-tab-btn" data-tab="06" role="tab" aria-selected="false" title="Publié"><span class="nb-dot nb-dot-pub" aria-hidden="true"></span><span>06. Propriété &amp; Fiducie</span></button><button type="button" class="nb-tab-btn" data-tab="07" role="tab" aria-selected="false" title="Publié"><span class="nb-dot nb-dot-pub" aria-hidden="true"></span><span>07. DIP &amp; Lex mercatoria</span></button><button type="button" class="nb-tab-btn" data-tab="08" role="tab" aria-selected="false" title="Publié"><span class="nb-dot nb-dot-pub" aria-hidden="true"></span><span>08. Principes UNIDROIT</span></button><button type="button" class="nb-tab-btn" data-tab="09" role="tab" aria-selected="false" title="Publié"><span class="nb-dot nb-dot-pub" aria-hidden="true"></span><span>09. Arbitrage &amp; Limites</span></button><button type="button" class="nb-tab-btn" data-tab="10" role="tab" aria-selected="false" title="Publié"><span class="nb-dot nb-dot-pub" aria-hidden="true"></span><span>10. Due process &amp; Exequatur</span></button>
     </div>
 
     
-    <section class="nb-tab-panel active" id="onglet-reperes" data-tab="reperes" role="tabpanel">
-      <div class="nb-panel-intro">
-        <h2>1. Repères &amp; Lexique</h2>
-        <p>Cadre général du corpus, distinction entre droit positif et corpus alternatif, hiérarchie des sources et faux amis du vocabulaire juridique.</p>
-      </div>
-      <div class="nb-chapters-stack">
-        
-            <article class="nb-chapter is-published" id="droit-negatif-spheres-notions" data-search="droit négatif, sphères juridiques et cartographie des notions présentation du cadre éditorial, frontière public/privé, autonomie de la volonté et articulation avec les modes alternatifs de résolution des différends.">
-              <div class="nb-ch-head">
-                <span class="nb-badge nb-badge-pub">Chapitre 01 · Publié</span>
-                <span class="nb-era">1899-1912 (doctrine classique : justice privée et autonomie de la volonté)</span><span class="nb-era">Doctrine contemporaine (droit privé relationnel)</span><span class="nb-era">2024-2025 (Investigateur de NOÖRBIS — synthèses Droit Négatif)</span>
-              </div>
-              <h3>Droit négatif, sphères juridiques et cartographie des notions</h3>
-              <div class="nb-ch-body"><h3>Résumé</h3>
+    <section class="nb-tab-panel active" id="onglet-01" data-tab="01" role="tabpanel">
+      
+        <article class="nb-chapter is-published" id="droit-negatif-spheres-notions" data-search="droit négatif, sphères juridiques et cartographie des notions présentation du cadre éditorial, frontière public/privé, autonomie de la volonté et articulation avec les modes alternatifs de résolution des différends.">
+          <div class="nb-ch-head">
+            <span class="nb-badge nb-badge-pub">Chapitre 01 · Publié</span>
+            <span class="nb-era">1899-1912 (doctrine classique : justice privée et autonomie de la volonté)</span><span class="nb-era">Doctrine contemporaine (droit privé relationnel)</span><span class="nb-era">2024-2025 (Investigateur de NOÖRBIS — synthèses Droit Négatif)</span>
+          </div>
+          <h2>Droit négatif, sphères juridiques et cartographie des notions</h2>
+          <div class="nb-ch-body"><h3>Résumé</h3>
 <p>Ce chapitre pose le cadre de lecture de la bibliothèque NOÖRBIS. Il distingue les différentes sphères (réalité factuelle, droit privé interpersonnel, droit public institutionnel), précise le sens de la notion de « droit négatif » et sépare nettement la justice privée au sens strict de l&#x27;arbitrage conventionnel.</p>
 <h3>Termes clés</h3>
 <ul><li>droit négatif / droit positif</li><li>sphères juridiques (public / privé / naturel)</li><li>autonomie de la volonté</li><li>justice privée</li><li>arbitrabilité</li><li>équité</li></ul>
@@ -177,16 +170,20 @@
 <ul><li><strong>Investigateur de NOÖRBIS</strong> — Synthèses et notes du corpus <em>Droit Négatif</em> (sphères juridiques, socle commun, lexique)</li><li>Doctrine classique sur la justice privée (<em>La Justice privée en droit</em> — Windscheid, Dernburg, Titze)</li><li>Doctrine civiliste sur l&#x27;autonomie de la volonté (<em>La Force obligatoire du contrat de société</em>, réf. E. Gounot, 1912)</li><li>Étude contemporaine <em>Entre droit privé réglementaire et droit privé fondé sur l&#x27;autonomie</em></li><li><em>L&#x27;accès à la justice civile</em> (qualification de la matière civile et commerciale)</li><li><em>Arbitrage international — Chapitre 46</em> (doctrine du Tronc commun)</li></ul>
 <h3>Limites et mention d&#x27;information générale</h3>
 <p>Synthèse documentaire à vocation encyclopédique et pédagogique. Les distinctions doctrinales présentées ici ne valent pas avis juridique personnalisé et ne confèrent aucune dispense d&#x27;application du droit positif devant les juridictions étatiques.</p></div>
-              <div class="nb-disclaimer">Information documentaire générale — ne constitue pas un conseil juridique personnalisé.</div>
-            </article>
-            
-            <article class="nb-chapter is-published" id="hierarchie-normes-sources-droit" data-search="hiérarchie des normes, droit positif et sources sources internes (loi, jurisprudence, doctrine), sources internationales, soft law et comparaison avec les schémas doctrinaux alternatifs.">
-              <div class="nb-ch-head">
-                <span class="nb-badge nb-badge-pub">Chapitre 02 · Publié</span>
-                <span class="nb-era">1920-1968 (Statut de la CIJ art. 38, Convention de Bruxelles, doctrine DIP)</span><span class="nb-era">1997-2013 (Traité d&#x27;Amsterdam, dé-formalisation et soft law)</span><span class="nb-era">2024-2025 (Investigateur de NOÖRBIS — notes et schémas hiérarchiques)</span>
-              </div>
-              <h3>Hiérarchie des normes, droit positif et sources</h3>
-              <div class="nb-ch-body"><h3>Résumé</h3>
+          <div class="nb-disclaimer">Information documentaire générale — Investigateur de NOÖRBIS. Ne constitue pas un conseil juridique personnalisé.</div>
+        </article>
+        
+    </section>
+    
+    <section class="nb-tab-panel" id="onglet-02" data-tab="02" role="tabpanel">
+      
+        <article class="nb-chapter is-published" id="hierarchie-normes-sources-droit" data-search="hiérarchie des normes, droit positif et sources sources internes (loi, jurisprudence, doctrine), sources internationales, soft law et comparaison avec les schémas doctrinaux alternatifs.">
+          <div class="nb-ch-head">
+            <span class="nb-badge nb-badge-pub">Chapitre 02 · Publié</span>
+            <span class="nb-era">1920-1968 (Statut de la CIJ art. 38, Convention de Bruxelles, doctrine DIP)</span><span class="nb-era">1997-2013 (Traité d&#x27;Amsterdam, dé-formalisation et soft law)</span><span class="nb-era">2024-2025 (Investigateur de NOÖRBIS — notes et schémas hiérarchiques)</span>
+          </div>
+          <h2>Hiérarchie des normes, droit positif et sources</h2>
+          <div class="nb-ch-body"><h3>Résumé</h3>
 <p>Ce chapitre clarifie l&#x27;articulation entre sources internes, sources internationales et droit souple (<em>soft law</em>). Il souligne une nuance centrale souvent méconnue : le droit international privé reste largement national par ses sources, tandis que les usages marchands et les schémas hiérarchiques alternatifs interrogent la place de la coutume face à la loi écrite.</p>
 <h3>Termes clés</h3>
 <ul><li>hiérarchie des normes</li><li>sources internes (loi, jurisprudence, doctrine)</li><li>droit international privé (DIP)</li><li>article 38 du Statut de la CIJ</li><li>soft law / hard law</li><li>lex specialis / lex posterior / lex superior</li><li>courtoisie internationale (comitas gentium)</li></ul>
@@ -201,26 +198,20 @@
 <ul><li><strong>Investigateur de NOÖRBIS</strong> — Synthèses et schémas du corpus <em>Droit Négatif</em> (hiérarchie des normes, sources internes et externes)</li><li>Cours <em>Droit international privé et lex mercatoria</em> (spécificité nationale des sources du DIP, traité d&#x27;Amsterdam)</li><li>Étude <em>Le cadre juridique de la gestion des dettes souveraines</em> (article 38 CIJ, <em>soft law</em> et dé-formalisation)</li><li><em>La lex mercatoria dans les contrats et l&#x27;arbitrage internationaux</em> (débat sur l&#x27;article 38 CIJ et les usages privés)</li><li><em>Arbitrage international — Chapitre 14 (Droit matériel)</em> et <em>Chapitre 35 (Reconnaissance et exécution)</em></li><li><em>L&#x27;accès à la justice civile</em> (courtoisie internationale / <em>comitas gentium</em>)</li></ul>
 <h3>Limites et mention d&#x27;information générale</h3>
 <p>Synthèse documentaire à vocation informative et éditoriale. Les schémas hiérarchiques alternatifs présentés en regard du droit positif ne constituent ni un conseil juridique personnalisé ni une justification d&#x27;inopposabilité d&#x27;une loi nationale en vigueur.</p></div>
-              <div class="nb-disclaimer">Information documentaire générale — ne constitue pas un conseil juridique personnalisé.</div>
-            </article>
-            
-      </div>
+          <div class="nb-disclaimer">Information documentaire générale — Investigateur de NOÖRBIS. Ne constitue pas un conseil juridique personnalisé.</div>
+        </article>
+        
     </section>
     
-    <section class="nb-tab-panel" id="onglet-personne" data-tab="personne" role="tabpanel">
-      <div class="nb-panel-intro">
-        <h2>2. Personne &amp; Actes</h2>
-        <p>Distinction entre personne humaine, personnalité juridique, statuts historiques du droit romain et formalisme documentaire.</p>
-      </div>
-      <div class="nb-chapters-stack">
-        
-            <article class="nb-chapter is-published" id="personnalite-juridique-statuts" data-search="personnalité juridique : personne humaine, personne morale et statuts confrontation entre doctrine civiliste, droit romain historique (capitis deminutio, sui iuris) et lectures alternatives du statut juridique.">
-              <div class="nb-ch-head">
-                <span class="nb-badge nb-badge-pub">Chapitre 03 · Publié</span>
-                <span class="nb-era">1872 (droit romain historique)</span><span class="nb-era">1993-2003 (doctrine civiliste française)</span><span class="nb-era">2024 (corpus alternatif Investigateur de NOÖRBIS / textes citoyens souverains)</span>
-              </div>
-              <h3>Personnalité juridique : personne humaine, personne morale et statuts</h3>
-              <div class="nb-ch-body"><h3>Résumé</h3>
+    <section class="nb-tab-panel" id="onglet-03" data-tab="03" role="tabpanel">
+      
+        <article class="nb-chapter is-published" id="personnalite-juridique-statuts" data-search="personnalité juridique : personne humaine, personne morale et statuts confrontation entre doctrine civiliste, droit romain historique (capitis deminutio, sui iuris) et lectures alternatives du statut juridique.">
+          <div class="nb-ch-head">
+            <span class="nb-badge nb-badge-pub">Chapitre 03 · Publié</span>
+            <span class="nb-era">1872 (droit romain historique)</span><span class="nb-era">1993-2003 (doctrine civiliste française)</span><span class="nb-era">2024 (corpus alternatif Investigateur de NOÖRBIS / textes citoyens souverains)</span>
+          </div>
+          <h2>Personnalité juridique : personne humaine, personne morale et statuts</h2>
+          <div class="nb-ch-body"><h3>Résumé</h3>
 <p>Distinction entre la personne humaine (réalité concrète constatée par le droit) et la personnalité juridique (instrument technique attribué aux personnes physiques et morales), mise en regard avec l&#x27;histoire du droit romain (capitis deminutio) et les réinterprétations du corpus alternatif présent dans le notebook.</p>
 <h3>Termes clés</h3>
 <ul><li>personne humaine</li><li>personnalité juridique</li><li>personne physique</li><li>personne morale</li><li>capacité juridique</li><li>capitis deminutio</li><li>sui iuris / alieni iuris</li></ul>
@@ -237,16 +228,20 @@
 <ul><li><code>LA NOTION DE PERSONNE.pdf</code> (Aude Bertrand-Mirkovic, PUAM, 2003)</li><li><code>Chapitre I La personne humaine.pdf</code> et <code>La_personnalite_juridique.pdf</code></li><li><code>Droit_romain_De_la_capitis_deminutio Gaston Desrosier.pdf</code> (thèse, Paris, 1872)</li><li>Investigateur de NOÖRBIS (Lexique interne) (posts 2024)</li><li><code>04_La_Tromperie_du_code_Justinien_Résumé_et_explorations_version.pdf</code></li><li><code>122 - ACTES-DE-NAISSANCE – ACTE VI.pdf</code></li></ul>
 <h3>Limites et mention d&#x27;information générale</h3>
 <p>Information générale à vocation documentaire et éditoriale. Les catégories du droit romain et les théories typographiques issues du corpus alternatif ne constituent pas des règles opposables en droit positif français. Ne constitue pas un conseil juridique personnalisé.</p></div>
-              <div class="nb-disclaimer">Information documentaire générale — ne constitue pas un conseil juridique personnalisé.</div>
-            </article>
-            
-            <article class="nb-chapter is-published" id="signature-mentions-formalisme" data-search="signature, mentions et formalisme documentaire rôle probatoire de la signature, valeur des mentions marginales et repères sur les conventions typographiques.">
-              <div class="nb-ch-head">
-                <span class="nb-badge nb-badge-pub">Chapitre 04 · Publié</span>
-                <span class="nb-era">1951-2001 (jurisprudence administrative française et loi du 12 avril 2000)</span><span class="nb-era">2016 (Charte typographique du Journal officiel et normes orthotypographiques)</span><span class="nb-era">2017-2024 (Investigateur de NOÖRBIS — synthèses sur la signature et les mentions)</span>
-              </div>
-              <h3>Signature, mentions et formalisme documentaire</h3>
-              <div class="nb-ch-body"><h3>Résumé</h3>
+          <div class="nb-disclaimer">Information documentaire générale — Investigateur de NOÖRBIS. Ne constitue pas un conseil juridique personnalisé.</div>
+        </article>
+        
+    </section>
+    
+    <section class="nb-tab-panel" id="onglet-04" data-tab="04" role="tabpanel">
+      
+        <article class="nb-chapter is-published" id="signature-mentions-formalisme" data-search="signature, mentions et formalisme documentaire rôle probatoire de la signature, valeur des mentions marginales et repères sur les conventions typographiques.">
+          <div class="nb-ch-head">
+            <span class="nb-badge nb-badge-pub">Chapitre 04 · Publié</span>
+            <span class="nb-era">1951-2001 (jurisprudence administrative française et loi du 12 avril 2000)</span><span class="nb-era">2016 (Charte typographique du Journal officiel et normes orthotypographiques)</span><span class="nb-era">2017-2024 (Investigateur de NOÖRBIS — synthèses sur la signature et les mentions)</span>
+          </div>
+          <h2>Signature, mentions et formalisme documentaire</h2>
+          <div class="nb-ch-body"><h3>Résumé</h3>
 <p>Ce chapitre clarifie le rôle juridique de la signature (identification de l&#x27;auteur et manifestation du consentement), examine la portée réelle des mentions marginales fréquemment citées (<em>Sans préjudice</em>, <em>Tous droits réservés</em>, <em>Non endossable</em>) et distingue les règles d&#x27;orthotypographie des conditions de validité d&#x27;un acte en droit positif.</p>
 <h3>Termes clés</h3>
 <ul><li>signature / autographe</li><li>identification de l&#x27;auteur habilité</li><li>sans préjudice (without prejudice)</li><li>tous droits réservés</li><li>non endossable</li><li>orthotypographie (majuscules, capitales, sigles)</li></ul>
@@ -261,26 +256,20 @@
 <ul><li><strong>Investigateur de NOÖRBIS</strong> — Synthèses et notes du corpus <em>Droit Négatif</em> (signature, absence de signature, mentions marginales, typographie)</li><li>Jurisprudence administrative française : CE, 26 janv. 1951 (<em>Galy</em>) ; CE, 27 janv. 1956 (<em>Boniface</em>) ; CE sect., 22 mars 1963 (<em>Fringhian</em>) ; CE, 27 janv. 1995 (<em>Assoc. Île-de-France Environnement</em>) ; Loi du 12 avril 2000 et décret n° 2001-492</li><li><em>Ramat de la typographie</em> et <em>Charte typographique du Journal officiel — Lois et décrets</em> (septembre 2016)</li><li><em>Black&#x27;s Law Dictionary</em> (entrée <em>Without prejudice</em>) et sources doctrinales de <em>common law</em></li></ul>
 <h3>Limites et mention d&#x27;information générale</h3>
 <p>Synthèse documentaire à vocation encyclopédique et pédagogique. L&#x27;apposition de mentions inspirées du droit américain (<em>UCC 1-308</em>), du droit cambiaire (<em>Non endossable</em>) ou d&#x27;analyses typographiques ne suspend pas l&#x27;exigibilité d&#x27;une obligation ni l&#x27;effet d&#x27;une décision en droit positif français. Ne constitue pas un conseil juridique personnalisé.</p></div>
-              <div class="nb-disclaimer">Information documentaire générale — ne constitue pas un conseil juridique personnalisé.</div>
-            </article>
-            
-      </div>
+          <div class="nb-disclaimer">Information documentaire générale — Investigateur de NOÖRBIS. Ne constitue pas un conseil juridique personnalisé.</div>
+        </article>
+        
     </section>
     
-    <section class="nb-tab-panel" id="onglet-contrats" data-tab="contrats" role="tabpanel">
-      <div class="nb-panel-intro">
-        <h2>3. Contrats &amp; Propriété</h2>
-        <p>Formation et force obligatoire du contrat, charge de la preuve, propriété, fiducie et droits réels.</p>
-      </div>
-      <div class="nb-chapters-stack">
-        
-            <article class="nb-chapter is-published" id="obligations-force-contractuelle" data-search="obligations, force contractuelle et effets à l&#x27;égard des tiers autonomie contractuelle, force obligatoire, réforme du droit des contrats et mécanismes de la charge de la preuve.">
-              <div class="nb-ch-head">
-                <span class="nb-badge nb-badge-pub">Chapitre 05 · Publié</span>
-                <span class="nb-era">1912-1977 (théorie volontariste classique et sentence arbitrale de Genève 1975)</span><span class="nb-era">1999-2012 (solidarisme contractuel, effet relatif et opposabilité aux tiers)</span><span class="nb-era">2016 (réforme du droit des contrats du Code civil français)</span><span class="nb-era">2024-2025 (Investigateur de NOÖRBIS — notes sur le lien contractuel et la charge de la preuve)</span>
-              </div>
-              <h3>Obligations, force contractuelle et effets à l&#x27;égard des tiers</h3>
-              <div class="nb-ch-body"><h3>Résumé</h3>
+    <section class="nb-tab-panel" id="onglet-05" data-tab="05" role="tabpanel">
+      
+        <article class="nb-chapter is-published" id="obligations-force-contractuelle" data-search="obligations, force contractuelle et effets à l&#x27;égard des tiers autonomie contractuelle, force obligatoire, réforme du droit des contrats et mécanismes de la charge de la preuve.">
+          <div class="nb-ch-head">
+            <span class="nb-badge nb-badge-pub">Chapitre 05 · Publié</span>
+            <span class="nb-era">1912-1977 (théorie volontariste classique et sentence arbitrale de Genève 1975)</span><span class="nb-era">1999-2012 (solidarisme contractuel, effet relatif et opposabilité aux tiers)</span><span class="nb-era">2016 (réforme du droit des contrats du Code civil français)</span><span class="nb-era">2024-2025 (Investigateur de NOÖRBIS — notes sur le lien contractuel et la charge de la preuve)</span>
+          </div>
+          <h2>Obligations, force contractuelle et effets à l&#x27;égard des tiers</h2>
+          <div class="nb-ch-body"><h3>Résumé</h3>
 <p>Ce chapitre retrace l&#x27;évolution de la force obligatoire du contrat — de la théorie volontariste classique au solidarisme contractuel et à la réforme du Code civil de 2016 — puis précise l&#x27;articulation entre effet relatif, opposabilité aux tiers, droits subjectifs et charge de la preuve (<em>onus probandi</em>).</p>
 <h3>Termes clés</h3>
 <ul><li>force obligatoire du contrat</li><li>théorie volontariste / solidarisme contractuel</li><li>bonne foi et imprévision (art. 1195 C. civ.)</li><li>effet relatif et opposabilité aux tiers</li><li>droits subjectifs / droit objectif</li><li>charge de la preuve (onus probandi)</li></ul>
@@ -297,16 +286,20 @@
 <ul><li><strong>Investigateur de NOÖRBIS</strong> — Synthèses et notes du corpus <em>Droit Négatif</em> (autonomie de la volonté, effets de droit, charge de la preuve)</li><li>Thèse <em>La Force obligatoire du contrat de société</em> (E. Gounot, 1912 ; P. Louis-Lucas, 1977 ; D. Mazeaud, 1999 ; P. Didier, 2003 ; Y. Lequette, 2008 ; Y. Pagnerre, 2012)</li><li><em>Réforme du Droit du Contrat du Code Civil</em> (entrée en vigueur le 1er octobre 2016, art. 1195 et 1240 C. civ. ; citation J. Mestre)</li><li><em>Arbitrage international — Chapitre 9 (Parties à l&#x27;arbitrage)</em> et <em>Chapitre 24 (Phase de l&#x27;administration de la preuve, sentence Genève 1975)</em></li><li><em>La Notion de personne</em> (J.-L. Aubert, J.-M. Trigeaud) et <em>Lettre d&#x27;intention en droit international privé</em> (accords d&#x27;honneur, <em>subject to contract</em>)</li></ul>
 <h3>Limites et mention d&#x27;information générale</h3>
 <p>Synthèse documentaire à vocation encyclopédique et pédagogique. La rédaction de clauses pénales, de clauses compromissoires ou la contestation d&#x27;une créance obéissent à des règles impératives de fond et de procédure en droit positif. Ce contenu ne constitue pas un conseil juridique personnalisé.</p></div>
-              <div class="nb-disclaimer">Information documentaire générale — ne constitue pas un conseil juridique personnalisé.</div>
-            </article>
-            
-            <article class="nb-chapter is-published" id="propriete-fiducie-droits-reels" data-search="propriété, fiducie et droits réels : repères conceptuels droits réels sur le sol, propriété fiduciaire, biens sans maître et aperçu du cadre juridique des dettes souveraines.">
-              <div class="nb-ch-head">
-                <span class="nb-badge nb-badge-pub">Chapitre 06 · Publié</span>
-                <span class="nb-era">1580-1861 (ancien droit, Révolution française, Pothier et Cass. req. 1861)</span><span class="nb-era">1953-2007 (dette publique, Convention de La Haye 1985 et loi fiducie n° 2007-211)</span><span class="nb-era">2008-2022 (patrimoine d&#x27;affectation, biens sans maître CGPPP et dettes souveraines)</span><span class="nb-era">2024-2025 (Investigateur de NOÖRBIS — notes sur titres, trust et propriété)</span>
-              </div>
-              <h3>Propriété, fiducie et droits réels : repères conceptuels</h3>
-              <div class="nb-ch-body"><h3>Résumé</h3>
+          <div class="nb-disclaimer">Information documentaire générale — Investigateur de NOÖRBIS. Ne constitue pas un conseil juridique personnalisé.</div>
+        </article>
+        
+    </section>
+    
+    <section class="nb-tab-panel" id="onglet-06" data-tab="06" role="tabpanel">
+      
+        <article class="nb-chapter is-published" id="propriete-fiducie-droits-reels" data-search="propriété, fiducie et droits réels : repères conceptuels droits réels sur le sol, propriété fiduciaire, biens sans maître et aperçu du cadre juridique des dettes souveraines.">
+          <div class="nb-ch-head">
+            <span class="nb-badge nb-badge-pub">Chapitre 06 · Publié</span>
+            <span class="nb-era">1580-1861 (ancien droit, Révolution française, Pothier et Cass. req. 1861)</span><span class="nb-era">1953-2007 (dette publique, Convention de La Haye 1985 et loi fiducie n° 2007-211)</span><span class="nb-era">2008-2022 (patrimoine d&#x27;affectation, biens sans maître CGPPP et dettes souveraines)</span><span class="nb-era">2024-2025 (Investigateur de NOÖRBIS — notes sur titres, trust et propriété)</span>
+          </div>
+          <h2>Propriété, fiducie et droits réels : repères conceptuels</h2>
+          <div class="nb-ch-body"><h3>Résumé</h3>
 <p>Ce chapitre examine la réalité juridique du droit de propriété et des droits réels sur le sol (limites historiques de la propriété « absolue », droit de superficie), détaille le mécanisme français de la fiducie face au <em>trust</em> anglo-saxon, clarifie le régime des biens vacants et sans maître (CGPPP), puis présente un aperçu du cadre juridique des dettes souveraines.</p>
 <h3>Termes clés</h3>
 <ul><li>droit réel / propriété foncière (art. 544 C. civ.)</li><li>usus, fructus, abusus et droit de superficie</li><li>fiducie et patrimoine d&#x27;affectation (art. 2011 et 2025 C. civ.)</li><li>trust (trustee / bénéficiaire)</li><li>biens vacants et sans maître (art. L. 1123-1 CGPPP)</li><li>succession en déshérence</li><li>dette souveraine et service de la dette</li></ul>
@@ -326,26 +319,20 @@
 <ul><li><strong>Investigateur de NOÖRBIS</strong> — Synthèses et notes du corpus <em>Droit Négatif</em> (titres, fiducie/<em>trust</em>, propriété et dette publique)</li><li><em>Synthèse — Propriété et autres droits réels sur le sol</em> (Code civil art. 544 ; Cass. req., 6 mars 1861)</li><li>J. Comby, <em>L&#x27;impossible propriété absolue</em> (Coutume de Paris 1580, Pothier, réformes de 1791–1793)</li><li>Thèse <em>La propriété fiduciaire</em> (loi n° 2007-211 du 19 février 2007, art. 2011–2027 C. civ., Convention de La Haye 1985 ; M. Grimaldi, C. Witz, L. Aynès, B. Mallet-Bricout)</li><li>J.-P. Borel, <em>Gérer l&#x27;acquisition d&#x27;un bien vacant et sans maître</em> (2022, CGPPP art. L. 1123-1 à L. 1123-4, loi n° 2014-1170, Cass. 1re civ. 1994, CE 2012)</li><li>Étude <em>Le cadre juridique de la gestion des dettes souveraines</em> (R. Rivier, 2012 ; L. Trotabas, 1953 ; Convention de Vienne art. 33)</li></ul>
 <h3>Limites et mention d&#x27;information générale</h3>
 <p>Synthèse documentaire à vocation encyclopédique et pédagogique. La constitution d&#x27;une fiducie (acte formalisé, fiduciaires légalement habilités), la revendication d&#x27;un bien immobilier ou la contestation d&#x27;une procédure foncière obéissent à des règles impératives du Code civil et du CGPPP. Ce contenu ne constitue pas un conseil juridique personnalisé.</p></div>
-              <div class="nb-disclaimer">Information documentaire générale — ne constitue pas un conseil juridique personnalisé.</div>
-            </article>
-            
-      </div>
+          <div class="nb-disclaimer">Information documentaire générale — Investigateur de NOÖRBIS. Ne constitue pas un conseil juridique personnalisé.</div>
+        </article>
+        
     </section>
     
-    <section class="nb-tab-panel" id="onglet-commerce" data-tab="commerce" role="tabpanel">
-      <div class="nb-panel-intro">
-        <h2>4. Commerce &amp; DIP</h2>
-        <p>Droit international privé, usages du commerce transnational, lex mercatoria et principes UNIDROIT.</p>
-      </div>
-      <div class="nb-chapters-stack">
-        
-            <article class="nb-chapter is-published" id="droit-international-prive-lex-mercatoria" data-search="droit international privé et lex mercatoria spécificité nationale des sources du dip, conflits de lois et formation historique des usages marchands internationaux.">
-              <div class="nb-ch-head">
-                <span class="nb-badge nb-badge-pub">Chapitre 07 · Publié</span>
-                <span class="nb-era">Moyen Âge - 1673 (foires européennes, Rôles d&#x27;Oléron, Consulat de la mer, Ordonnance de commerce)</span><span class="nb-era">1963-1991 (doctrine Goldman, arrêt Menicucci 1975 et arrêt Valenciana 1991)</span><span class="nb-era">2000-2025 (Investigateur de NOÖRBIS — synthèses sur le droit marchand et les juridictions)</span>
-              </div>
-              <h3>Droit international privé et lex mercatoria</h3>
-              <div class="nb-ch-body"><h3>Résumé</h3>
+    <section class="nb-tab-panel" id="onglet-07" data-tab="07" role="tabpanel">
+      
+        <article class="nb-chapter is-published" id="droit-international-prive-lex-mercatoria" data-search="droit international privé et lex mercatoria spécificité nationale des sources du dip, conflits de lois et formation historique des usages marchands internationaux.">
+          <div class="nb-ch-head">
+            <span class="nb-badge nb-badge-pub">Chapitre 07 · Publié</span>
+            <span class="nb-era">Moyen Âge - 1673 (foires européennes, Rôles d&#x27;Oléron, Consulat de la mer, Ordonnance de commerce)</span><span class="nb-era">1963-1991 (doctrine Goldman, arrêt Menicucci 1975 et arrêt Valenciana 1991)</span><span class="nb-era">2000-2025 (Investigateur de NOÖRBIS — synthèses sur le droit marchand et les juridictions)</span>
+          </div>
+          <h2>Droit international privé et lex mercatoria</h2>
+          <div class="nb-ch-body"><h3>Résumé</h3>
 <p>Ce chapitre examine l&#x27;articulation entre le droit international privé (DIP) — national par ses sources mais international par son objet — et la <em>lex mercatoria</em>, corps d&#x27;usages et de principes transnationaux issus du commerce international. Il précise la différence décisive entre juge étatique et tribunal arbitral, la coexistence avec l&#x27;ordre public, et les relectures contemporaines du « droit marchand ».</p>
 <h3>Termes clés</h3>
 <ul><li>droit international privé (DIP)</li><li>lex mercatoria (droit marchand)</li><li>méthode conflictuelle et qualification</li><li>arrêt Valenciana (1991)</li><li>bonne foi et ordre public international</li><li>monisme / pluralisme juridique</li></ul>
@@ -360,16 +347,20 @@
 <ul><li><strong>Investigateur de NOÖRBIS</strong> — Synthèses et notes du corpus <em>Droit Négatif</em> (droit marchand, juridictions et histoire de la <em>lex mercatoria</em>)</li><li>Cours <em>Droit international privé et lex mercatoria</em> (Master : art. 12 CPC, arrêt <em>Valenciana</em>, Cass. 1re civ., 22 oct. 1991)</li><li><em>La lex mercatoria dans les contrats et l&#x27;arbitrage internationaux</em> (B. Goldman, 1963 ; Paris, 13 déc. 1975, <em>Menicucci</em> ; A. Chapelle, 1979 ; débat monisme / pluralisme)</li><li>Références historiques citées dans le corpus (A. Cordes, P. Marzzacano, B. L. Benson, Ordonnance du commerce de 1673)</li></ul>
 <h3>Limites et mention d&#x27;information générale</h3>
 <p>Synthèse documentaire à vocation encyclopédique et pédagogique. La <em>lex mercatoria</em> concerne les opérations du commerce international (principalement devant un tribunal arbitral) et ne se substitue pas au droit interne français dans les litiges domestiques ou administratifs. Ce contenu ne constitue pas un conseil juridique personnalisé.</p></div>
-              <div class="nb-disclaimer">Information documentaire générale — ne constitue pas un conseil juridique personnalisé.</div>
-            </article>
-            
-            <article class="nb-chapter is-published" id="codification-unidroit-principes" data-search="codification transnationale et principes unidroit rôle d&#x27;unidroit, codification des principes relatifs aux contrats du commerce international et limites d&#x27;application.">
-              <div class="nb-ch-head">
-                <span class="nb-badge nb-badge-pub">Chapitre 08 · Publié</span>
-                <span class="nb-era">1976-1997 (sentences CCI 2291, 2508, 8873 et publication des Principes UNIDROIT 1994)</span><span class="nb-era">2005 (doctrine Élise Charpentier sur la codification de la lex mercatoria et base CENTRAL)</span><span class="nb-era">2018-2025 (Investigateur de NOÖRBIS — analyses critiques et pratiques sur UNIDROIT)</span>
-              </div>
-              <h3>Codification transnationale et principes UNIDROIT</h3>
-              <div class="nb-ch-body"><h3>Résumé</h3>
+          <div class="nb-disclaimer">Information documentaire générale — Investigateur de NOÖRBIS. Ne constitue pas un conseil juridique personnalisé.</div>
+        </article>
+        
+    </section>
+    
+    <section class="nb-tab-panel" id="onglet-08" data-tab="08" role="tabpanel">
+      
+        <article class="nb-chapter is-published" id="codification-unidroit-principes" data-search="codification transnationale et principes unidroit rôle d&#x27;unidroit, codification des principes relatifs aux contrats du commerce international et limites d&#x27;application.">
+          <div class="nb-ch-head">
+            <span class="nb-badge nb-badge-pub">Chapitre 08 · Publié</span>
+            <span class="nb-era">1976-1997 (sentences CCI 2291, 2508, 8873 et publication des Principes UNIDROIT 1994)</span><span class="nb-era">2005 (doctrine Élise Charpentier sur la codification de la lex mercatoria et base CENTRAL)</span><span class="nb-era">2018-2025 (Investigateur de NOÖRBIS — analyses critiques et pratiques sur UNIDROIT)</span>
+          </div>
+          <h2>Codification transnationale et principes UNIDROIT</h2>
+          <div class="nb-ch-body"><h3>Résumé</h3>
 <p>Ce chapitre présente l&#x27;Institut international pour l&#x27;unification du droit privé (UNIDROIT) et ses <em>Principes relatifs aux contrats du commerce international</em> (publiés pour la première fois en 1994). Il éclaire leur statut exact de <em>soft law</em> privée non ratifiée par les États, leur rôle dans la mise en forme de la <em>lex mercatoria</em>, les points débattus en arbitrage (<em>hardship</em>, lésion) et les critiques doctrinales ou alternatives qu&#x27;ils suscitent.</p>
 <h3>Termes clés</h3>
 <ul><li>UNIDROIT (Institut international pour l&#x27;unification du droit privé)</li><li>Principes relatifs aux contrats du commerce international (1994)</li><li>soft law et valeur supplétive</li><li>codification privée de la lex mercatoria</li><li>hardship (imprévision) et avantage excessif (lésion)</li><li>Transnational Law Database (CENTRAL)</li></ul>
@@ -387,26 +378,20 @@
 <ul><li><strong>Investigateur de NOÖRBIS</strong> — Synthèses et notes du corpus <em>Droit Négatif</em> (UNIDROIT, codification transnationale et critiques du droit marchand)</li><li>É. Charpentier, <em>Les Principes d&#x27;Unidroit : une codification de la lex mercatoria ?</em>, <em>Les Cahiers de Droit</em>, vol. 46, 2005 (art. 10.6–10.11, Annexe II <em>Transnational Law Database</em> / CENTRAL)</li><li>Sentences arbitrales citées : CCI n° 2291 (1976), CCI n° 2508 (1977), CCI n° 8873 (1997)</li><li>Doctrine citée : W. W. Park (1990), K. P. Berger (1997), E. Darankoum ; Cours <em>DIP et lex mercatoria</em> (soft law supplétive)</li></ul>
 <h3>Limites et mention d&#x27;information générale</h3>
 <p>Synthèse documentaire à vocation encyclopédique et pédagogique. Les Principes UNIDROIT ne constituent pas une loi obligatoire d&#x27;application directe en droit interne français ; leur invocation requiert une clause contractuelle adaptée dans un contexte international et reste soumise aux règles impératives (lois de police et ordre public). Ce contenu ne constitue pas un conseil juridique personnalisé.</p></div>
-              <div class="nb-disclaimer">Information documentaire générale — ne constitue pas un conseil juridique personnalisé.</div>
-            </article>
-            
-      </div>
+          <div class="nb-disclaimer">Information documentaire générale — Investigateur de NOÖRBIS. Ne constitue pas un conseil juridique personnalisé.</div>
+        </article>
+        
     </section>
     
-    <section class="nb-tab-panel" id="onglet-arbitrage" data-tab="arbitrage" role="tabpanel">
-      <div class="nb-panel-intro">
-        <h2>5. Arbitrage &amp; Justice privée</h2>
-        <p>Synthèse structurée du corpus arbitral : convention d&#x27;arbitrage, procédure, garanties du due process, sentence, recours et exequatur.</p>
-      </div>
-      <div class="nb-chapters-stack">
-        
-            <article class="nb-chapter is-published" id="arbitrage-principes-limites" data-search="arbitrage : principes, convention, juge d&#x27;appui et limites clause compromissoire, compromis, autonomie de la convention d&#x27;arbitrage, rôle du juge étatique et ordre public.">
-              <div class="nb-ch-head">
-                <span class="nb-badge nb-badge-pub">Chapitre 09 · Publié</span>
-                <span class="nb-era">1958-1976 (Convention de New York 1958, arrêt Prima Paint 1967, Concordat suisse 1976)</span><span class="nb-era">1985-2017 (Loi-type CNUDCI, Code de procédure civile français art. 1442-1509, arrêts Labinal, Omenex, Les Pains du Sud)</span><span class="nb-era">2024-2025 (Investigateur de NOÖRBIS — synthèses sur la clause compromissoire et l&#x27;arbitrabilité)</span>
-              </div>
-              <h3>Arbitrage : principes, convention, juge d&#x27;appui et limites</h3>
-              <div class="nb-ch-body"><h3>Résumé</h3>
+    <section class="nb-tab-panel" id="onglet-09" data-tab="09" role="tabpanel">
+      
+        <article class="nb-chapter is-published" id="arbitrage-principes-limites" data-search="arbitrage : principes, convention, juge d&#x27;appui et limites clause compromissoire, compromis, autonomie de la convention d&#x27;arbitrage, rôle du juge étatique et ordre public.">
+          <div class="nb-ch-head">
+            <span class="nb-badge nb-badge-pub">Chapitre 09 · Publié</span>
+            <span class="nb-era">1958-1976 (Convention de New York 1958, arrêt Prima Paint 1967, Concordat suisse 1976)</span><span class="nb-era">1985-2017 (Loi-type CNUDCI, Code de procédure civile français art. 1442-1509, arrêts Labinal, Omenex, Les Pains du Sud)</span><span class="nb-era">2024-2025 (Investigateur de NOÖRBIS — synthèses sur la clause compromissoire et l&#x27;arbitrabilité)</span>
+          </div>
+          <h2>Arbitrage : principes, convention, juge d&#x27;appui et limites</h2>
+          <div class="nb-ch-body"><h3>Résumé</h3>
 <p>Ce chapitre présente l&#x27;architecture juridique de l&#x27;arbitrage conventionnel : la distinction entre clause compromissoire et compromis, le double principe d&#x27;autonomie et de compétence-compétence, les frontières tracées par l&#x27;arbitrabilité et l&#x27;ordre public, ainsi que le rôle indispensable du juge étatique en tant que juge d&#x27;appui.</p>
 <h3>Termes clés</h3>
 <ul><li>convention d&#x27;arbitrage (clause compromissoire / compromis)</li><li>autonomie (séparabilité) de la clause compromissoire</li><li>principe compétence-compétence</li><li>effets positif et négatif de la convention d&#x27;arbitrage</li><li>arbitrabilité et droits indisponibles</li><li>juge d&#x27;appui (art. 1459 et 1505 CPC)</li></ul>
@@ -423,16 +408,20 @@
 <ul><li><strong>Investigateur de NOÖRBIS</strong> — Synthèses et notes du corpus <em>Droit Négatif</em> (clause compromissoire, arbitrabilité, autonomie de la volonté)</li><li>Code de procédure civile français (<em>REPRARCO</em>, art. 1442 à 1509)</li><li><em>Arbitrage international</em> (<em>ARBIN</em> — Chapitre 6 : <em>Litiges susceptibles d&#x27;être soumis à l&#x27;arbitrage</em> ; Chapitre 7 : <em>Convention d&#x27;arbitrage</em> ; Chapitre 12 : <em>Rôle du juge étatique en appui</em> ; Chapitre 16 : <em>Arbitrage et ordre public</em>)</li><li>Convention de New York (1958), Loi-type de la CNUDCI et jurisprudence citée (<em>Prima Paint</em>, <em>Labinal</em>, <em>Omenex</em>, <em>Les Pains du Sud</em>, <em>El Mergeb</em>, <em>McDonnell Douglas</em>, <em>Vetabet</em>)</li></ul>
 <h3>Limites et mention d&#x27;information générale</h3>
 <p>Synthèse documentaire à vocation encyclopédique et pédagogique. Une clause compromissoire ne peut être imposée unilatéralement sans consentement valable de l&#x27;autre partie, ni écarter les règles d&#x27;ordre public ou les matières non arbitrables (notamment en droit de la consommation, du travail ou en matière pénale). Ce contenu ne constitue pas un conseil juridique personnalisé.</p></div>
-              <div class="nb-disclaimer">Information documentaire générale — ne constitue pas un conseil juridique personnalisé.</div>
-            </article>
-            
-            <article class="nb-chapter is-published" id="arbitrage-due-process-exequatur" data-search="due process, sentence arbitrale, recours et exequatur égalité des parties, principe de la contradiction, recours en annulation, reconnaissance internationale et intérêts publics.">
-              <div class="nb-ch-head">
-                <span class="nb-badge nb-badge-pub">Chapitre 10 · Publié</span>
-                <span class="nb-era">1958-1965 (Convention de New York 1958, Convention de Genève 1961, Convention de Washington CIRDI 1965)</span><span class="nb-era">1986-2017 (CPC français art. 1491-1525, jurisprudence Polish Ocean, INCOME, Linde, Maison Marcel Bauche, Yukos)</span><span class="nb-era">Colloque Francarbi de Genève (Arbitrage international et intérêts publics — Bruylant)</span><span class="nb-era">2024-2025 (Investigateur de NOÖRBIS — synthèses sur la force contraignante des sentences privées)</span>
-              </div>
-              <h3>Due process, sentence arbitrale, recours et exequatur</h3>
-              <div class="nb-ch-body"><h3>Résumé</h3>
+          <div class="nb-disclaimer">Information documentaire générale — Investigateur de NOÖRBIS. Ne constitue pas un conseil juridique personnalisé.</div>
+        </article>
+        
+    </section>
+    
+    <section class="nb-tab-panel" id="onglet-10" data-tab="10" role="tabpanel">
+      
+        <article class="nb-chapter is-published" id="arbitrage-due-process-exequatur" data-search="due process, sentence arbitrale, recours et exequatur égalité des parties, principe de la contradiction, recours en annulation, reconnaissance internationale et intérêts publics.">
+          <div class="nb-ch-head">
+            <span class="nb-badge nb-badge-pub">Chapitre 10 · Publié</span>
+            <span class="nb-era">1958-1965 (Convention de New York 1958, Convention de Genève 1961, Convention de Washington CIRDI 1965)</span><span class="nb-era">1986-2017 (CPC français art. 1491-1525, jurisprudence Polish Ocean, INCOME, Linde, Maison Marcel Bauche, Yukos)</span><span class="nb-era">Colloque Francarbi de Genève (Arbitrage international et intérêts publics — Bruylant)</span><span class="nb-era">2024-2025 (Investigateur de NOÖRBIS — synthèses sur la force contraignante des sentences privées)</span>
+          </div>
+          <h2>Due process, sentence arbitrale, recours et exequatur</h2>
+          <div class="nb-ch-body"><h3>Résumé</h3>
 <p>Ce chapitre clôt la bibliothèque NOÖRBIS en détaillant les garanties procédurales impératives (<em>due process</em> et principe de la contradiction), les voies de recours contre une sentence arbitrale, les règles internationales de reconnaissance et d&#x27;exequatur (Convention de New York de 1958 et droit français), ainsi que les limites spécifiques posées par les intérêts publics et l&#x27;immunité d&#x27;exécution des États.</p>
 <h3>Termes clés</h3>
 <ul><li>due process (égalité des parties et principe de la contradiction)</li><li>sentence arbitrale et exequatur</li><li>recours en annulation (art. 1491-1492 et 1518-1520 CPC)</li><li>Convention de New York de 1958 (art. III, V et VII)</li><li>ordre public international (contrôle concret)</li><li>intérêts publics, secret-défense et immunité d&#x27;exécution</li></ul>
@@ -449,10 +438,9 @@
 <ul><li><strong>Investigateur de NOÖRBIS</strong> — Synthèses et notes du corpus <em>Droit Négatif</em> (effets contraignants, clauses pénales et arbitrage privé)</li><li>Code de procédure civile français (<em>REPRARCO</em>, art. 1491–1525)</li><li><em>Arbitrage international</em> (<em>ARBIN</em> — Chapitre 27 : <em>Violation du due process</em> ; Chapitre 31 : <em>Recours</em> ; Chapitres 34 &amp; 35 : <em>Reconnaissance et exécution dans un autre État</em>)</li><li>Colloque Francarbi de Genève, <em>Arbitrage international et intérêts publics</em> (<em>ARINTINPU</em>, éd. Bruylant — G. Keutgen, C. Jarrosson, T. Giovannini, A. Carlevaris, L. Jaeger, S. Bollée)</li><li>Conventions internationales et arrêts cités : Convention de New York (1958), Convention de Genève (1961), Convention de Washington (1965) ; <em>Polish Ocean</em>, <em>INCOME</em>, <em>Linde</em>, <em>Maison Marcel Bauche</em>, <em>Toys &quot;R&quot; Us</em>, <em>First Media</em></li></ul>
 <h3>Limites et mention d&#x27;information générale</h3>
 <p>Synthèse documentaire à vocation encyclopédique et pédagogique. Une sentence arbitrale ne devient exécutoire par la contrainte qu&#x27;après obtention d&#x27;une ordonnance d&#x27;exequatur auprès du juge étatique compétent, et demeure soumise au contrôle impératif du <em>due process</em> et de l&#x27;ordre public international. Ce contenu ne constitue pas un conseil juridique personnalisé.</p></div>
-              <div class="nb-disclaimer">Information documentaire générale — ne constitue pas un conseil juridique personnalisé.</div>
-            </article>
-            
-      </div>
+          <div class="nb-disclaimer">Information documentaire générale — Investigateur de NOÖRBIS. Ne constitue pas un conseil juridique personnalisé.</div>
+        </article>
+        
     </section>
     
   </main>
