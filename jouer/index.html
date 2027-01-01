@@ -606,10 +606,19 @@
   </script>
 <script id="nb-auto-fs">
 (() => {
+  const HOME_URL = "/";
   const wantFs = new URLSearchParams(window.location.search).get("fullscreen") === "1";
+  let wasFs = false;
+  let leaving = false;
 
   function isFs() {
     return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  function goHome() {
+    if (leaving) return;
+    leaving = true;
+    window.location.href = HOME_URL;
   }
 
   function enterFs() {
@@ -625,44 +634,87 @@
     }
   }
 
-  // Bouton discret de plein ecran (se cache automatiquement des que le plein ecran est actif)
-  const btn = document.createElement("button");
-  btn.id = "nb-fs-float-btn";
-  btn.type = "button";
-  btn.textContent = "\u26F6 Plein \u00e9cran";
-  btn.style.cssText = [
+  // Barre flottante discrete (Accueil + Plein ecran)
+  const bar = document.createElement("div");
+  bar.id = "nb-fs-float-bar";
+  bar.style.cssText = [
     "position:fixed", "top:12px", "right:12px", "z-index:2147483647",
+    "display:flex", "gap:8px", "align-items:center"
+  ].join(";");
+
+  const btnHome = document.createElement("button");
+  btnHome.type = "button";
+  btnHome.textContent = "\u2190 Accueil";
+  btnHome.title = "Retourner sur noorbis.com (touche \u00c9chap)";
+  btnHome.style.cssText = [
+    "padding:8px 12px", "border-radius:999px",
+    "border:1px solid rgba(148,163,184,0.45)",
+    "background:rgba(5,9,20,0.82)", "color:#E2E8F0",
+    "font:600 12px/1 system-ui,sans-serif", "cursor:pointer",
+    "backdrop-filter:blur(8px)", "box-shadow:0 6px 20px rgba(0,0,0,0.4)"
+  ].join(";");
+  btnHome.addEventListener("click", (e) => {
+    e.stopPropagation();
+    goHome();
+  });
+
+  const btnFs = document.createElement("button");
+  btnFs.id = "nb-fs-float-btn";
+  btnFs.type = "button";
+  btnFs.textContent = "\u26F6 Plein \u00e9cran";
+  btnFs.style.cssText = [
     "padding:8px 14px", "border-radius:999px",
     "border:1px solid rgba(0,229,255,0.65)",
     "background:rgba(5,9,20,0.86)", "color:#00E5FF",
     "font:700 13px/1 system-ui,sans-serif", "cursor:pointer",
-    "backdrop-filter:blur(8px)",
-    "box-shadow:0 6px 20px rgba(0,0,0,0.45)",
-    "transition:opacity 0.2s ease"
+    "backdrop-filter:blur(8px)", "box-shadow:0 6px 20px rgba(0,0,0,0.45)"
   ].join(";");
-
-  function syncBtn() {
-    btn.style.display = isFs() ? "none" : "inline-flex";
-  }
-
-  btn.addEventListener("click", (e) => {
+  btnFs.addEventListener("click", (e) => {
     e.stopPropagation();
-    enterFs().then(syncBtn);
+    enterFs().then(syncFsState);
   });
 
-  document.addEventListener("fullscreenchange", syncBtn);
-  document.addEventListener("webkitfullscreenchange", syncBtn);
+  bar.appendChild(btnHome);
+  bar.appendChild(btnFs);
+
+  function syncFsState() {
+    const nowFs = isFs();
+    if (nowFs) {
+      wasFs = true;
+      btnFs.style.display = "none";
+      btnHome.style.opacity = "0.45";
+    } else {
+      btnFs.style.display = "inline-flex";
+      btnHome.style.opacity = "1";
+      // Si l'utilisateur vient de quitter le plein ecran (touche Echap), retour direct a l'accueil
+      if (wasFs) {
+        wasFs = false;
+        goHome();
+      }
+    }
+  }
+
+  document.addEventListener("fullscreenchange", syncFsState);
+  document.addEventListener("webkitfullscreenchange", syncFsState);
+
+  // Touche Echap hors plein ecran -> retour direct a l'accueil
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      goHome();
+    }
+  }, true);
 
   function mount() {
-    if (!document.getElementById("nb-fs-float-btn")) {
-      document.body.appendChild(btn);
+    if (!document.getElementById("nb-fs-float-bar")) {
+      document.body.appendChild(bar);
     }
-    syncBtn();
+    syncFsState();
     if (wantFs) {
-      // Tentative directe a l'ouverture + declenchement garanti au premier clic/toucher
-      enterFs().then(syncBtn);
-      const onFirstGesture = () => {
-        enterFs().then(syncBtn);
+      enterFs().then(syncFsState);
+      const onFirstGesture = (ev) => {
+        if (ev.type === "keydown" && ev.key === "Escape") return;
+        enterFs().then(syncFsState);
       };
       document.addEventListener("pointerdown", onFirstGesture, { once: true, capture: true });
       document.addEventListener("keydown", onFirstGesture, { once: true, capture: true });
