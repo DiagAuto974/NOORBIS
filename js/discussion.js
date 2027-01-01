@@ -433,6 +433,7 @@
 (() => {
   const SUPA_URL  = "https://zsbutxtrsgiejokbimjv.supabase.co";
   const SUPA_ANON = "sb_publishable_AehyVtCOPRLv0aCa32Fi2w_gTtn2L-R";
+  const MAX_VOICE_SEC = 60;
   const ROOMS = [
     { id: "general",     label: "Salon g\u00e9n\u00e9ral" },
     { id: "autonomie",   label: "Autonomie & Sui Iuris" },
@@ -443,6 +444,17 @@
   let activeRoom = "general";
   let liveMessages = [];
   let keyCardExpanded = false;
+
+  // Etat enregistreur vocal
+  let mediaRec = null;
+  let recStream = null;
+  let recChunks = [];
+  let recBlob = null;
+  let recMime = "audio/webm";
+  let recExt = "webm";
+  let recSec = 0;
+  let recTimer = null;
+  let recPreviewUrl = "";
 
   const esc = s => String(s || "")
     .replace(/&/g, "&amp;").replace(/</g, "&lt;")
@@ -504,11 +516,7 @@
 
   function hideLegacyChatBlocks() {
     const live = document.getElementById("nb-live-supa-section");
-    const patterns = [
-      /Nouvelle contribution/i,
-      /Analyser avec le Radar/i,
-      /Paroles Bouclier/i
-    ];
+    const patterns = [/Nouvelle contribution/i, /Analyser avec le Radar/i, /Paroles Bouclier/i];
     document.querySelectorAll("section, .card").forEach(el => {
       if (live && (el === live || live.contains(el))) return;
       if (el.classList.contains("hero")) return;
@@ -534,7 +542,6 @@
       return;
     }
 
-    // Connecte : creer/afficher la barre compacte 1 ligne et replier le gros bloc par defaut
     if (!bar) {
       bar = document.createElement("div");
       bar.id = "nb-compact-id-bar";
@@ -550,9 +557,7 @@
         </div>
       `;
       const liveSec = document.getElementById("nb-live-supa-section");
-      if (liveSec && liveSec.parentNode) {
-        liveSec.parentNode.insertBefore(bar, liveSec);
-      }
+      if (liveSec && liveSec.parentNode) liveSec.parentNode.insertBefore(bar, liveSec);
       bar.querySelector("#nb-cid-toggle").addEventListener("click", () => {
         keyCardExpanded = !keyCardExpanded;
         syncCompactIdentityBar();
@@ -571,28 +576,133 @@
 
     if (idBlock) {
       idBlock.style.display = keyCardExpanded ? "" : "none";
-      // Si l'utilisateur deplie sa cle, la placer juste sous la barre compacte
       if (keyCardExpanded && bar.parentNode && idBlock.parentNode === bar.parentNode) {
         bar.parentNode.insertBefore(idBlock, bar.nextSibling);
       }
     }
   }
 
+  function authHeaders(contentType) {
+    const h = { "apikey": SUPA_ANON };
+    if (contentType) h["Content-Type"] = contentType;
+    if (SUPA_ANON.startsWith("eyJ")) h["Authorization"] = "Bearer " + SUPA_ANON;
+    return h;
+  }
+
   async function supaFetch(path, opts = {}) {
-    const baseHeaders = {
-      "apikey": SUPA_ANON,
-      "Content-Type": "application/json"
-    };
-    if (SUPA_ANON.startsWith("eyJ")) {
-      baseHeaders["Authorization"] = "Bearer " + SUPA_ANON;
-    }
-    const headers = Object.assign(baseHeaders, opts.headers || {});
+    const headers = Object.assign(authHeaders("application/json"), opts.headers || {});
     const r = await fetch(SUPA_URL + "/rest/v1/" + path, Object.assign({}, opts, { headers }));
     if (!r.ok) {
       const txt = await r.text().catch(() => "");
       throw new Error("HTTP " + r.status + (txt ? " : " + txt.slice(0, 140) : ""));
     }
     return r.json().catch(() => []);
+  }
+
+  async function uploadVoiceBlob(blob, baseMime, ext, room) {
+    const fname = room + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8) + "." + ext;
+    const headers = authHeaders(baseMime);
+    headers["x-upsert"] = "false";
+    const r = await fetch(SUPA_URL + "/storage/v1/object/noorbis-vocaux/" + fname, {
+      method: "POST",
+      headers,
+      body: blob
+    });
+    if (!r.ok) {
+      const txt = await r.text().catch(() => "");
+      throw new Error("Upload audio HTTP " + r.status + (txt ? " : " + txt.slice(0, 140) : ""));
+    }
+    return SUPA_URL + "/storage/v1/object/public/noorbis-vocaux/" + fname;
+  }
+
+  function clearVoiceDraft() {
+    recBlob = null;
+    recSec = 0;
+    if (recPreviewUrl) { URL.revokeObjectURL(recPreviewUrl); recPreviewUrl = ""; }
+    const wrap = document.getElementById("nb-voice-preview");
+    if (wrap) wrap.style.display = "none";
+    const aud = document.getElementById("nb-voice-audio");
+    if (aud) aud.removeAttribute("src");
+  }
+
+  function stopMicStream() {
+    if (recTimer) { clearInterval(recTimer); recTimer = null; }
+    if (recStream) { recStream.getTracks().forEach(t => t.stop()); recStream = null; }
+  }
+
+  function fmtSec(s) {
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return m + ":" + (r < 10 ? "0" + r : r);
+  }
+
+  async function toggleVoiceRecord() {
+    const btn = document.getElementById("nb-voice-btn");
+    const errEl = document.getElementById("nb-live-err");
+    if (errEl) errEl.textContent = "";
+
+    if (mediaRec && mediaRec.state === "recording") {
+      mediaRec.stop();
+      return;
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+      if (errEl) errEl.textContent = "Votre navigateur ne supporte pas l'enregistrement vocal.";
+      return;
+    }
+
+    try {
+      clearVoiceDraft();
+      recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      let mime = "";
+      if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) { mime = "audio/webm;codecs=opus"; recMime = "audio/webm"; recExt = "webm"; }
+      else if (MediaRecorder.isTypeSupported("audio/webm")) { mime = "audio/webm"; recMime = "audio/webm"; recExt = "webm"; }
+      else if (MediaRecorder.isTypeSupported("audio/mp4")) { mime = "audio/mp4"; recMime = "audio/mp4"; recExt = "m4a"; }
+      else if (MediaRecorder.isTypeSupported("audio/ogg;codecs=opus")) { mime = "audio/ogg;codecs=opus"; recMime = "audio/ogg"; recExt = "ogg"; }
+      else { recMime = "audio/webm"; recExt = "webm"; }
+
+      recChunks = [];
+      recSec = 0;
+      mediaRec = mime ? new MediaRecorder(recStream, { mimeType: mime, audioBitsPerSecond: 32000 }) : new MediaRecorder(recStream);
+
+      mediaRec.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
+      };
+      mediaRec.onstop = () => {
+        stopMicStream();
+        btn.innerHTML = "&#x1F3A4; Message vocal";
+        btn.style.background = "";
+        btn.style.borderColor = "";
+        btn.style.color = "";
+        if (recChunks.length) {
+          recBlob = new Blob(recChunks, { type: recMime });
+          recPreviewUrl = URL.createObjectURL(recBlob);
+          const aud = document.getElementById("nb-voice-audio");
+          const wrap = document.getElementById("nb-voice-preview");
+          if (aud && wrap) {
+            aud.src = recPreviewUrl;
+            wrap.style.display = "flex";
+          }
+        }
+      };
+
+      mediaRec.start();
+      btn.innerHTML = "&#x1F534; Arr&ecirc;ter (0:00 / 1:00)";
+      btn.style.background = "rgba(220,38,38,0.22)";
+      btn.style.borderColor = "#ef4444";
+      btn.style.color = "#fca5a5";
+
+      recTimer = setInterval(() => {
+        recSec++;
+        btn.innerHTML = "&#x1F534; Arr&ecirc;ter (" + fmtSec(recSec) + " / 1:00)";
+        if (recSec >= MAX_VOICE_SEC && mediaRec && mediaRec.state === "recording") {
+          mediaRec.stop();
+        }
+      }, 1000);
+    } catch (err) {
+      stopMicStream();
+      if (errEl) errEl.textContent = "Micro refus\u00e9 ou indisponible : " + err.message;
+    }
   }
 
   function mountLivePanel() {
@@ -619,10 +729,20 @@
           </div>
 
           <form id="nb-live-form" style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;">
-            <textarea id="nb-live-input" class="input" rows="3" maxlength="2000" placeholder="Partagez une question, un retour d'exp&eacute;rience ou un signalement de pi&egrave;ge cognitif..." style="width:100%;resize:vertical;"></textarea>
+            <textarea id="nb-live-input" class="input" rows="3" maxlength="2000" placeholder="Partagez un message &eacute;crit ou enregistrez un message vocal (1 min max)..." style="width:100%;resize:vertical;"></textarea>
+
+            <div id="nb-voice-preview" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-radius:10px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.30);">
+              <span style="font-size:0.82rem;color:#00e5ff;font-weight:600;">&#x1F3A4; Vocal pr&ecirc;t :</span>
+              <audio id="nb-voice-audio" controls style="height:34px;flex:1;min-width:200px;"></audio>
+              <button id="nb-voice-del" type="button" class="btn btn-outline btn-sm" style="padding:4px 10px;font-size:0.78rem;border-color:#ef444466;color:#f87171;">&#x1F5D1; Annuler</button>
+            </div>
+
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
               <span id="nb-live-id-hint" style="font-size:0.85rem;color:var(--muted);"></span>
-              <button id="nb-live-send" type="submit" class="btn btn-primary btn-sm">Publier dans le salon</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <button id="nb-voice-btn" type="button" class="btn btn-outline btn-sm">&#x1F3A4; Message vocal</button>
+                <button id="nb-live-send" type="submit" class="btn btn-primary btn-sm">Publier dans le salon</button>
+              </div>
             </div>
             <div id="nb-live-err" style="font-size:0.85rem;color:#f87171;"></div>
           </form>
@@ -632,7 +752,6 @@
       </div>
     `;
 
-    // Placer TOUT EN HAUT juste apres le bandeau .hero (et non tout en bas)
     const hero = document.querySelector(".hero");
     if (hero && hero.parentNode) {
       hero.parentNode.insertBefore(sec, hero.nextSibling);
@@ -652,6 +771,8 @@
     });
 
     document.getElementById("nb-live-refresh").addEventListener("click", loadMessages);
+    document.getElementById("nb-voice-btn").addEventListener("click", toggleVoiceRecord);
+    document.getElementById("nb-voice-del").addEventListener("click", clearVoiceDraft);
 
     document.getElementById("nb-live-form").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -660,17 +781,29 @@
       const btn   = document.getElementById("nb-live-send");
       errEl.textContent = "";
 
+      if (mediaRec && mediaRec.state === "recording") {
+        errEl.textContent = "Cliquez d'abord sur Arr\u00eater pour terminer votre enregistrement vocal.";
+        return;
+      }
+
       const id = readSovereignIdentity();
       if (!id) {
         errEl.textContent = "Activez d'abord votre Identit\u00e9 Souveraine pour publier.";
         return;
       }
-      const content = inp.value.trim();
-      if (!content) return;
+      let content = inp.value.trim();
+      if (!content && !recBlob) return;
+      if (!content && recBlob) {
+        content = "\uD83C\uDFA4 Message vocal" + (recSec > 0 ? " (" + recSec + " s)" : "");
+      }
 
       btn.disabled = true;
-      btn.textContent = "Envoi...";
+      btn.textContent = recBlob ? "Envoi audio..." : "Envoi...";
       try {
+        let audioUrl = null;
+        if (recBlob) {
+          audioUrl = await uploadVoiceBlob(recBlob, recMime, recExt, activeRoom);
+        }
         await supaFetch("noorbis_messages", {
           method: "POST",
           headers: { "Prefer": "return=representation" },
@@ -679,11 +812,13 @@
             author_name: id.name.slice(0, 60),
             author_key: id.key.slice(0, 64),
             content: content,
+            audio_url: audioUrl,
             is_admin: false,
             hidden: false
           })
         });
         inp.value = "";
+        clearVoiceDraft();
         await loadMessages();
       } catch (err) {
         errEl.textContent = "Erreur d'envoi : " + err.message;
@@ -727,7 +862,7 @@
       feed.innerHTML = '<div style="color:var(--muted);padding:12px;">Chargement des messages...</div>';
     }
     try {
-      const q = "noorbis_messages?select=id,created_at,room,author_name,author_key,content,is_admin,parent_id&hidden=eq.false&room=eq." + encodeURIComponent(activeRoom) + "&order=created_at.desc&limit=80";
+      const q = "noorbis_messages?select=id,created_at,room,author_name,author_key,content,is_admin,parent_id,audio_url&hidden=eq.false&room=eq." + encodeURIComponent(activeRoom) + "&order=created_at.desc&limit=80";
       liveMessages = await supaFetch(q);
       if (status) {
         status.textContent = liveMessages.length + " message(s) dans ce salon \u2022 Synchronis\u00e9 en direct";
@@ -742,7 +877,7 @@
     const feed = document.getElementById("nb-live-feed");
     if (!feed) return;
     if (!liveMessages.length) {
-      feed.innerHTML = '<div style="text-align:center;color:var(--muted);padding:24px;">Aucun message dans ce salon pour le moment. Soyez le premier &agrave; &eacute;crire !</div>';
+      feed.innerHTML = '<div style="text-align:center;color:var(--muted);padding:24px;">Aucun message dans ce salon pour le moment. Soyez le premier &agrave; &eacute;crire ou envoyer un vocal !</div>';
       return;
     }
     const byId = new Map(liveMessages.map(m => [m.id, m]));
@@ -752,6 +887,9 @@
       const parent = m.parent_id ? byId.get(m.parent_id) : null;
       const replyCtx = parent
         ? `<div style="font-size:0.8rem;color:var(--muted);border-left:2px solid rgba(0,229,255,0.45);padding-left:8px;margin-bottom:8px;">En r&eacute;ponse &agrave; <strong>${esc(parent.author_name)}</strong> : &laquo; ${esc(parent.content.slice(0, 110))} &raquo;</div>`
+        : "";
+      const audioHtml = m.audio_url
+        ? `<div style="margin-top:8px;"><audio controls preload="none" src="${esc(m.audio_url)}" style="width:100%;max-width:420px;height:38px;"></audio></div>`
         : "";
       return `
         <article style="padding:14px 16px;border-radius:12px;background:${isAdm ? "rgba(245,158,11,0.10)" : "rgba(15,23,42,0.72)"};border:1px solid ${isAdm ? "rgba(245,158,11,0.55)" : "rgba(148,163,184,0.20)"};">
@@ -764,6 +902,7 @@
           </div>
           ${replyCtx}
           <div style="color:#E2E8F0;white-space:pre-wrap;word-break:break-word;font-size:0.95rem;">${esc(m.content)}</div>
+          ${audioHtml}
         </article>
       `;
     }).join("");
