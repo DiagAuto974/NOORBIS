@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Communauté Souveraine & Radar à Pièges — NOÖRBIS</title>
+  <meta name="description" content="Rejoignez l'espace de discussion NOÖRBIS avec une Clé Souveraine sans e-mail ni téléphone, et analysez les situations du quotidien avec le Radar à Pièges intelligent." />
+  <meta name="theme-color" content="#00E5FF" />
+  <link rel="canonical" href="https://noorbis.com/communaute.html" />
+
+  <meta property="og:site_name" content="NOÖRBIS" />
+  <meta property="og:title" content="Communauté Souveraine & Radar à Pièges — NOÖRBIS" />
+  <meta property="og:description" content="Rejoignez l'espace de discussion NOÖRBIS avec une Clé Souveraine sans e-mail ni téléphone, et analysez les situations du quotidien avec le Radar à Pièges intelligent." />
+  <meta property="og:url" content="https://noorbis.com/communaute.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://noorbis.com/preview.jpg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script data-goatcounter="https://noorbis.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a class="brand" href="index.html">
+        <span class="brand-orb" aria-hidden="true"></span>
+        <span>NOÖRBIS</span>
+      </a>
+      <button id="nav-burger" class="burger" aria-label="Ouvrir le menu">&#9776;</button>
+      <nav id="nav-links" class="nav-links" aria-label="Navigation principale">
+        <a href="index.html">Accueil</a>
+        <a href="autonomie-droit.html">Autonomie &amp; Droit</a>
+        <a href="pieges-cognitifs.html">Pièges Cognitifs</a>
+        <a href="application.html">L'Application &amp; APK</a>
+        <a href="communaute.html" class="active">Communauté</a>
+        <a href="ecosysteme.html">Écosystème</a>
+        <a href="/jouer/" class="btn-play">&#9654; Lancer</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    
+<section class="hero" style="padding-bottom:24px">
+  <div class="container">
+    <span class="badge emerald">&#128172; ESPACE DE DISCUSSION INTELLIGENT</span>
+    <h1>Communauté Souveraine &amp; Radar à Pièges</h1>
+    <p class="lead">Un lieu d'échange sans e-mail, sans téléphone et sans identité civile, doté d'une <strong>Clé Souveraine</strong> et d'un <strong>Radar à Pièges</strong> qui détecte les leviers de manipulation avant même de répondre.</p>
+  </div>
+</section>
+
+<section style="padding-top:10px">
+  <div class="container">
+    <!-- Panneau Identite Souveraine -->
+    <div id="sovereign-box" class="card" style="margin-bottom:24px;border-color:rgba(16,185,129,0.4)"></div>
+
+    <!-- Salons -->
+    <div class="toolbar">
+      <button class="chip active" data-channel="jeu">&#127756; Entraide App</button>
+      <button class="chip" data-channel="decodage">&#128269; Décodage du réel</button>
+      <button class="chip" data-channel="autonomie">&#9878; Autonomie &amp; Droit</button>
+      <button class="chip" data-channel="local">&#129309; Rencontres locales</button>
+    </div>
+    <p id="channel-desc" style="color:var(--muted);margin-top:0;margin-bottom:18px"></p>
+
+    <div class="grid-2" style="grid-template-columns:minmax(0,2fr) minmax(260px,1fr);align-items:start">
+      <div>
+        <!-- Compositeur intelligent -->
+        <form id="post-form" class="card" style="margin-bottom:20px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+            <strong>Nouvelle contribution</strong>
+            <select id="post-tag" style="padding:6px 10px;font-size:0.86rem">
+              <option value="Question">&#128172; Question</option>
+              <option value="Decodage">&#128269; Décodage</option>
+              <option value="Parole Bouclier">&#128737; Parole Bouclier</option>
+              <option value="Action locale">&#128205; Action locale</option>
+            </select>
+          </div>
+          <textarea id="post-text" rows="4" style="width:100%;resize:vertical" placeholder="Partagez une question, une phrase reçue à décoder (ex: 'c'est urgent, signe ce soir sinon...') ou une initiative locale..."></textarea>
+          <div id="radar-box" class="radar-box"></div>
+          <div class="toolbar" style="margin:12px 0 0;justify-content:space-between">
+            <button type="button" id="btn-analyze-draft" class="btn btn-outline btn-sm">&#129504; Analyser avec le Radar à Pièges</button>
+            <button type="submit" class="btn btn-primary btn-sm">Publier dans le salon</button>
+          </div>
+        </form>
+
+        <!-- Recherche & filtres du fil -->
+        <div class="toolbar">
+          <input id="feed-search" class="input" placeholder="Rechercher dans ce salon..." style="flex:1;min-width:180px" />
+          <button class="chip active" data-tag-filter="ALL">Tous</button>
+          <button class="chip" data-tag-filter="Question">Questions</button>
+          <button class="chip" data-tag-filter="Decodage">Décodages</button>
+          <button class="chip" data-tag-filter="Parole Bouclier">Paroles Bouclier</button>
+          <button class="chip" data-tag-filter="Action locale">Actions locales</button>
+        </div>
+
+        <!-- Fil de discussion -->
+        <div id="posts-feed"></div>
+      </div>
+
+      <!-- Colonne laterale -->
+      <aside style="display:flex;flex-direction:column;gap:16px">
+        <div class="card">
+          <h3>&#129504; Comment marche le Radar à Pièges ?</h3>
+          <p>Dès que vous collez une phrase reçue (SMS, mail, courrier, conversation) dans le champ de rédaction ou que vous cliquez sur <strong>Analyser</strong>, NOÖRBIS repère les déclencheurs connus (urgence, peur, jargon, flou, culpabilisation) et propose la <strong>Parole Bouclier</strong> adaptée — 100 % en local sur votre appareil.</p>
+        </div>
+        <div class="card">
+          <h3>&#128225; Hors-ligne &amp; Radio (Meshtastic)</h3>
+          <p>Pour aller plus loin que les écrans, un guide pratique sur les communications locales sans internet (ondes radio LoRa / Meshtastic) est prévu dans la section <a href="autonomie-droit.html">Autonomie &amp; Droit</a>.</p>
+        </div>
+        <div class="card">
+          <h3>&#9992; Relais &amp; Synchronisation</h3>
+          <p>Cette v1 fonctionne immédiatement sur votre appareil (mode <code>local</code>) et est prête à être reliée au protocole décentralisé <strong>Nostr</strong> ou à <strong>Supabase</strong> dans <code>js/site.js</code> pour les échanges mondiaux en direct.</p>
+          <a data-noorbis-telegram href="https://t.me/" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="width:100%">&#9992; Canal Telegram officiel</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <div class="brand" style="margin-bottom:8px">
+          <span class="brand-orb" aria-hidden="true"></span>
+          <span>NOÖRBIS</span>
+        </div>
+        <p style="margin:0 0 10px">Odyssée neuro-cosmique gratuite, bibliothèque de lucidité face aux 135 pièges cognitifs et méthodes d'autonomie mentale.</p>
+        <p style="margin:0">Contact : <a href="mailto:contact@noorbis.com">contact@noorbis.com</a></p>
+      </div>
+      <div>
+        <strong style="color:var(--text)">Explorer le site</strong>
+        <ul class="footer-links">
+          <li><a href="application.html">L'Application &amp; Téléchargement APK</a></li>
+          <li><a href="pieges-cognitifs.html">Les Pièges Cognitifs &amp; Paroles Bouclier</a></li>
+          <li><a href="autonomie-droit.html">Méthodes d'Autonomie &amp; Droit Négatif</a></li>
+          <li><a href="communaute.html">Communauté Souveraine &amp; Radar à Pièges</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong style="color:var(--text)">Écosystème &amp; Soutien</strong>
+        <ul class="footer-links">
+          <li><a href="ecosysteme.html">Galaxie NOÖRBIS (dont NOÖRBIS IA bientôt)</a></li>
+          <li><a href="https://demeurer.noorbis.com" target="_blank" rel="noopener noreferrer">Demeurer by NOÖRBIS</a></li>
+          <li><a href="mentions-legales.html">Mentions légales &amp; Confidentialité</a></li>
+        </ul>
+        <a href="https://ko-fi.com/noorbis" target="_blank" rel="noopener noreferrer" class="btn btn-gold btn-sm" style="margin-top:10px">&#10024; Soutenir NOÖRBIS (Ko-fi)</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/site.js"></script>
+  <script src="js/discussion.js"></script>
+</body>
+</html>
