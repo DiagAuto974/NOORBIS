@@ -428,3 +428,253 @@
     }
   });
 })();
+
+// --- NOORBIS_SUPABASE_LIVE_START ---
+(() => {
+  const SUPA_URL  = ")";
+  const SUPA_ANON = "dateur du portail NOORBIS (lucidite mentale, liberte, autonomie Sui Iuris) \"";
+  const ROOMS = [
+    { id: "general",     label: "Salon g\u00e9n\u00e9ral" },
+    { id: "autonomie",   label: "Autonomie & Sui Iuris" },
+    { id: "pieges",      label: "Pi\u00e8ges cognitifs" },
+    { id: "application", label: "Application NO\u00d6RBIS" }
+  ];
+
+  let activeRoom = "general";
+  let liveMessages = [];
+
+  const esc = s => String(s || "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+  function readSovereignIdentity() {
+    // 1. Lire dans localStorage (cle NRB-...)
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      const raw = localStorage.getItem(k) || "";
+      if (raw.includes("NRB-")) {
+        try {
+          const obj = JSON.parse(raw);
+          const key = obj.key || obj.cle || obj.id || obj.token || "";
+          const pseudo = obj.pseudo || obj.name || obj.nom || obj.handle || "";
+          if (key && String(key).includes("NRB-")) {
+            return { name: pseudo || ("Membre " + String(key).slice(-4)), key: String(key) };
+          }
+        } catch (_) {
+          const m = raw.match(/NRB-[A-Z0-9-]+/i);
+          if (m) return { name: "Membre " + m[0].slice(-4), key: m[0] };
+        }
+      }
+    }
+    // 2. Secours : lire la cle affichee dans la page
+    const bodyTxt = document.body ? document.body.innerText : "";
+    const km = bodyTxt.match(/NRB-[A-Z0-9]{3,}-[A-Z0-9-]+/i);
+    if (km) {
+      const nm = bodyTxt.match(/([^\n]+)\s+#([A-Z0-9]{4})/);
+      return { name: nm ? nm[1].trim() : ("Membre " + km[0].slice(-4)), key: km[0] };
+    }
+    return null;
+  }
+
+  function patchNetworkLabel() {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (/Mode\s+r[e\u00e9]seau\s*:\s*local/i.test(node.nodeValue)) {
+        node.nodeValue = node.nodeValue.replace(/Mode\s+r[e\u00e9]seau\s*:\s*local/i, "Mode r\u00e9seau : Supabase (en direct)");
+      }
+    }
+  }
+
+  async function supaFetch(path, opts = {}) {
+    const headers = Object.assign({
+      "apikey": SUPA_ANON,
+      "Authorization": "Bearer " + SUPA_ANON,
+      "Content-Type": "application/json"
+    }, opts.headers || {});
+    const r = await fetch(SUPA_URL + "/rest/v1/" + path, Object.assign({}, opts, { headers }));
+    if (!r.ok) {
+      const txt = await r.text().catch(() => "");
+      throw new Error("HTTP " + r.status + (txt ? " : " + txt.slice(0, 140) : ""));
+    }
+    return r.json().catch(() => []);
+  }
+
+  function mountLivePanel() {
+    if (document.getElementById("nb-live-supa-section")) return;
+    const main = document.querySelector("main") || document.body;
+
+    // Masquer les anciens blocs locaux de discussion s'ils existent pour eviter les doublons
+    ["#chat-section", "#local-chat", "#discussion-board", "#messages-panel"].forEach(sel => {
+      const el = document.querySelector(sel);
+      if (el) el.style.display = "none";
+    });
+
+    const sec = document.createElement("section");
+    sec.id = "nb-live-supa-section";
+    sec.style.cssText = "padding:16px 0 42px;";
+    sec.innerHTML = `
+      <div class="container">
+        <div class="card" style="border-color:rgba(0,229,255,0.35);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+            <div>
+              <span class="badge" style="background:rgba(16,185,129,0.16);color:#34d399;border:1px solid rgba(16,185,129,0.45);">&#x25CF; EN DIRECT &bull; SUPABASE</span>
+              <h2 style="margin:8px 0 4px;font-size:1.35rem;">Espace d'&eacute;changes de la Communaut&eacute;</h2>
+              <p id="nb-live-status" style="margin:0;font-size:0.88rem;color:var(--muted);">Connexion au fil communautaire...</p>
+            </div>
+            <button id="nb-live-refresh" type="button" class="btn btn-outline btn-sm">&#x21BB; Actualiser</button>
+          </div>
+
+          <div id="nb-live-rooms" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+            ${ROOMS.map(r => `<button type="button" class="chip ${r.id === activeRoom ? "active" : ""}" data-room="${r.id}">${r.label}</button>`).join("")}
+          </div>
+
+          <form id="nb-live-form" style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;">
+            <textarea id="nb-live-input" class="input" rows="3" maxlength="2000" placeholder="Partagez une question, un retour d'exp&eacute;rience ou un signalement de pi&egrave;ge cognitif..." style="width:100%;resize:vertical;"></textarea>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span id="nb-live-id-hint" style="font-size:0.85rem;color:var(--muted);"></span>
+              <button id="nb-live-send" type="submit" class="btn btn-primary btn-sm">Publier dans le salon</button>
+            </div>
+            <div id="nb-live-err" style="font-size:0.85rem;color:#f87171;"></div>
+          </form>
+
+          <div id="nb-live-feed" style="display:flex;flex-direction:column;gap:12px;"></div>
+        </div>
+      </div>
+    `;
+    main.appendChild(sec);
+
+    sec.querySelectorAll("[data-room]").forEach(b => {
+      b.addEventListener("click", () => {
+        sec.querySelectorAll("[data-room]").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        activeRoom = b.getAttribute("data-room");
+        loadMessages();
+      });
+    });
+
+    document.getElementById("nb-live-refresh").addEventListener("click", loadMessages);
+
+    document.getElementById("nb-live-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("nb-live-err");
+      const inp   = document.getElementById("nb-live-input");
+      const btn   = document.getElementById("nb-live-send");
+      errEl.textContent = "";
+
+      const id = readSovereignIdentity();
+      if (!id) {
+        errEl.textContent = "Activez d'abord votre Identit\u00e9 Souveraine ci-dessus avant de publier.";
+        return;
+      }
+      const content = inp.value.trim();
+      if (!content) return;
+
+      btn.disabled = true;
+      btn.textContent = "Envoi...";
+      try {
+        await supaFetch("noorbis_messages", {
+          method: "POST",
+          headers: { "Prefer": "return=representation" },
+          body: JSON.stringify({
+            room: activeRoom,
+            author_name: id.name.slice(0, 60),
+            author_key: id.key.slice(0, 64),
+            content: content,
+            is_admin: false,
+            hidden: false
+          })
+        });
+        inp.value = "";
+        await loadMessages();
+      } catch (err) {
+        errEl.textContent = "Erreur d'envoi : " + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Publier dans le salon";
+      }
+    });
+
+    syncIdentityHint();
+    loadMessages();
+    setInterval(() => {
+      patchNetworkLabel();
+      syncIdentityHint();
+      loadMessages(true);
+    }, 10000);
+  }
+
+  function syncIdentityHint() {
+    const hint = document.getElementById("nb-live-id-hint");
+    if (!hint) return;
+    const id = readSovereignIdentity();
+    if (id) {
+      hint.innerHTML = 'Connect&eacute; en tant que <strong style="color:var(--cyan);">' + esc(id.name) + '</strong> (' + esc(id.key.slice(0, 12)) + '...)';
+    } else {
+      hint.textContent = "Cr\u00e9ez ou chargez votre Identit\u00e9 Souveraine ci-dessus pour publier.";
+    }
+  }
+
+  async function loadMessages(silent = false) {
+    const feed   = document.getElementById("nb-live-feed");
+    const status = document.getElementById("nb-live-status");
+    if (!feed) return;
+    if (!silent && !liveMessages.length) {
+      feed.innerHTML = '<div style="color:var(--muted);padding:12px;">Chargement des messages...</div>';
+    }
+    try {
+      const q = "noorbis_messages?select=id,created_at,room,author_name,author_key,content,is_admin,parent_id&hidden=eq.false&room=eq." + encodeURIComponent(activeRoom) + "&order=created_at.desc&limit=80";
+      liveMessages = await supaFetch(q);
+      if (status) {
+        status.textContent = liveMessages.length + " message(s) dans ce salon \u2022 Synchronis\u00e9 en direct";
+      }
+      renderMessages();
+    } catch (err) {
+      if (status) status.textContent = "Erreur r\u00e9seau Supabase : " + err.message;
+    }
+  }
+
+  function renderMessages() {
+    const feed = document.getElementById("nb-live-feed");
+    if (!feed) return;
+    if (!liveMessages.length) {
+      feed.innerHTML = '<div style="text-align:center;color:var(--muted);padding:24px;">Aucun message dans ce salon pour le moment. Soyez le premier &agrave; &eacute;crire !</div>';
+      return;
+    }
+    const byId = new Map(liveMessages.map(m => [m.id, m]));
+    feed.innerHTML = liveMessages.map(m => {
+      const isAdm = !!m.is_admin;
+      const dt = m.created_at ? new Date(m.created_at).toLocaleString("fr-FR") : "";
+      const parent = m.parent_id ? byId.get(m.parent_id) : null;
+      const replyCtx = parent
+        ? `<div style="font-size:0.8rem;color:var(--muted);border-left:2px solid rgba(0,229,255,0.45);padding-left:8px;margin-bottom:8px;">En r&eacute;ponse &agrave; <strong>${esc(parent.author_name)}</strong> : &laquo; ${esc(parent.content.slice(0, 110))} &raquo;</div>`
+        : "";
+      return `
+        <article style="padding:14px 16px;border-radius:12px;background:${isAdm ? "rgba(245,158,11,0.10)" : "rgba(15,23,42,0.72)"};border:1px solid ${isAdm ? "rgba(245,158,11,0.55)" : "rgba(148,163,184,0.20)"};">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <strong style="color:${isAdm ? "#fbbf24" : "#00e5ff"};">${isAdm ? "&#9733; " : ""}${esc(m.author_name)}</strong>
+              ${isAdm ? '<span class="badge gold" style="font-size:0.7rem;padding:2px 8px;">OFFICIEL</span>' : ""}
+            </div>
+            <span style="font-size:0.8rem;color:var(--muted);">${esc(dt)}</span>
+          </div>
+          ${replyCtx}
+          <div style="color:#E2E8F0;white-space:pre-wrap;word-break:break-word;font-size:0.95rem;">${esc(m.content)}</div>
+        </article>
+      `;
+    }).join("");
+  }
+
+  function init() {
+    patchNetworkLabel();
+    mountLivePanel();
+    setTimeout(patchNetworkLabel, 600);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+// --- NOORBIS_SUPABASE_LIVE_END ---
