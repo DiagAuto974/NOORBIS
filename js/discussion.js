@@ -448,7 +448,6 @@
     .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
   function readSovereignIdentity() {
-    // 1. Lire dans localStorage (cle NRB-...)
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       const raw = localStorage.getItem(k) || "";
@@ -466,7 +465,6 @@
         }
       }
     }
-    // 2. Secours : lire la cle affichee dans la page
     const bodyTxt = document.body ? document.body.innerText : "";
     const km = bodyTxt.match(/NRB-[A-Z0-9]{3,}-[A-Z0-9-]+/i);
     if (km) {
@@ -487,11 +485,14 @@
   }
 
   async function supaFetch(path, opts = {}) {
-    const headers = Object.assign({
+    const baseHeaders = {
       "apikey": SUPA_ANON,
-      "Authorization": "Bearer " + SUPA_ANON,
       "Content-Type": "application/json"
-    }, opts.headers || {});
+    };
+    if (SUPA_ANON.startsWith("eyJ")) {
+      baseHeaders["Authorization"] = "Bearer " + SUPA_ANON;
+    }
+    const headers = Object.assign(baseHeaders, opts.headers || {});
     const r = await fetch(SUPA_URL + "/rest/v1/" + path, Object.assign({}, opts, { headers }));
     if (!r.ok) {
       const txt = await r.text().catch(() => "");
@@ -504,7 +505,6 @@
     if (document.getElementById("nb-live-supa-section")) return;
     const main = document.querySelector("main") || document.body;
 
-    // Masquer les anciens blocs locaux de discussion s'ils existent pour eviter les doublons
     ["#chat-section", "#local-chat", "#discussion-board", "#messages-panel"].forEach(sel => {
       const el = document.querySelector(sel);
       if (el) el.style.display = "none";
