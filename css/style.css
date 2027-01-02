@@ -609,3 +609,93 @@ section.bg-banner {
     grid-template-columns: 1fr !important;
   }
 }
+/* NOORBIS_PILIER1_FOOTER_CSS */
+.nb-pilier1-2x2 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 20px !important;
+}
+@media (max-width: 760px) {
+  .nb-pilier1-2x2 {
+    grid-template-columns: 1fr !important;
+  }
+}
+.nb-d03-card > span:first-child,
+.nb-d03-card > div:first-child,
+.nb-d03-card .badge,
+.nb-d03-card .pill,
+.nb-d03-card .tag,
+.nb-d03-card .eyebrow {
+  color: #00E5FF !important;
+  background: rgba(0, 229, 255, 0.12) !important;
+  border-color: rgba(0, 229, 255, 0.38) !important;
+}
+
+.nb-global-footer {
+  margin-top: 64px;
+  padding: 48px 0 56px;
+  background: rgba(5, 9, 20, 0.94);
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+  color: #CBD5E1;
+}
+.nb-footer-grid {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1.1fr;
+  gap: 32px;
+}
+.nb-footer-brand {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #F8FAFC;
+  margin-bottom: 10px;
+}
+.nb-footer-desc, .nb-footer-contact {
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: #94A3B8;
+  margin: 0 0 10px;
+}
+.nb-footer-contact a { color: #00E5FF; text-decoration: none; }
+.nb-footer-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #F8FAFC;
+  margin-bottom: 12px;
+}
+.nb-footer-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.nb-footer-list a {
+  color: #CBD5E1;
+  text-decoration: none;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  transition: color 0.15s ease;
+}
+.nb-footer-list a:hover { color: #00E5FF; }
+.nb-kofi-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #F59E0B, #D97706);
+  color: #050914 !important;
+  font-weight: 700;
+  font-size: 0.88rem;
+  text-decoration: none;
+}
+@media (max-width: 860px) {
+  .nb-footer-grid { grid-template-columns: 1fr; gap: 24px; }
+}
+
+/* /NOORBIS_PILIER1_FOOTER_CSS */
