@@ -117,16 +117,29 @@
     }
     .nb-hidden { display: none !important; }
   </style>
+  <link rel="stylesheet" href="css/noorbis-chrome.css" />
 </head>
 <body>
-  <header class="nb-top">
-    <div class="nb-top-inner">
-      <a class="nb-brand" href="index.html">NOÖRBIS</a>
-      <nav class="nb-nav">
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a class="brand" href="index.html">
+        <span class="brand-orb" aria-hidden="true"></span>
+        <span>NOÖRBIS</span>
+      </a>
+      <nav id="nav-links" class="nav-links" aria-label="Navigation principale">
         <a href="index.html">Accueil</a>
-        <a href="bibliotheque.html" class="current">Bibliothèque</a>
+        <a href="autonomie-droit.html">Autonomie &amp; Droit</a>
+        <a href="pieges-cognitifs.html">Pièges</a>
+        <a href="ressources.html">Ressources</a>
+        <a href="application.html">Application</a>
+        <a href="bibliotheque.html" class="active">Bibliothèque</a>
         <a href="communaute.html">Communauté</a>
+        <a href="ecosysteme.html">Écosystème</a>
       </nav>
+      <div class="nav-actions">
+        <a href="/jouer/?fullscreen=1" class="btn-play">&#9654; Lancer</a>
+        <button id="nav-burger" class="burger" type="button" aria-label="Ouvrir le menu">&#9776;</button>
+      </div>
     </div>
   </header>
 
@@ -503,5 +516,48 @@
       syncFromHash();
     })();
   </script>
+
+  <footer class="site-footer nb-global-footer">
+    <div class="container nb-footer-grid">
+      <div class="nb-footer-col">
+        <div class="nb-footer-brand">NOÖRBIS</div>
+        <p class="nb-footer-desc">Portail indépendant sur la lucidité mentale, l'autonomie (Droit Négatif &amp; <em>Sui Iuris</em>), la bibliothèque documentaire et l'application neuro-cosmique gratuite NOÖRBIS.</p>
+        <p class="nb-footer-contact">Contact : <a href="mailto:contact@noorbis.com">contact@noorbis.com</a></p>
+      </div>
+      <div class="nb-footer-col">
+        <div class="nb-footer-title">Explorer le portail</div>
+        <ul class="nb-footer-list">
+          <li><a href="autonomie-droit.html">Autonomie, Droit Négatif &amp; Sui Iuris</a></li>
+          <li><a href="bibliotheque.html">Bibliothèque documentaire (10 chapitres)</a></li>
+          <li><a href="ressources.html">Ressources, Avocats &amp; Lectures critiques</a></li>
+          <li><a href="pieges-cognitifs.html">Les Pièges Cognitifs &amp; Paroles Bouclier</a></li>
+          <li><a href="application.html">L'Application NOÖRBIS &amp; APK</a></li>
+          <li><a href="communaute.html">Communauté Souveraine &amp; Radar à Pièges</a></li>
+        </ul>
+      </div>
+      <div class="nb-footer-col">
+        <div class="nb-footer-title">Écosystème &amp; Soutien</div>
+        <ul class="nb-footer-list">
+          <li><a href="ecosysteme.html">Galaxie NOÖRBIS (dont NOÖRBIS IA ultérieurement)</a></li>
+          <li><a href="https://demeurer.noorbis.com/" target="_blank" rel="noopener">Demeurer by NOÖRBIS — Apaisement intérieur &amp; méditation</a></li>
+          <li><a href="mentions-legales.html">Mentions légales &amp; Confidentialité</a></li>
+        </ul>
+        <a class="nb-kofi-btn" href="https://ko-fi.com/noorbis" target="_blank" rel="noopener">&#10024; Soutenir NOÖRBIS (Ko-fi)</a>
+      </div>
+    </div>
+  </footer>
+
+<!-- NOORBIS_NAV_JS -->
+  <script>
+    (function () {
+      var btn = document.getElementById("nav-burger");
+      var nav = document.getElementById("nav-links");
+      if (btn && nav && !btn.dataset.nbBound) {
+        btn.dataset.nbBound = "1";
+        btn.addEventListener("click", function () { nav.classList.toggle("open"); });
+      }
+    })();
+  </script>
+<!-- /NOORBIS_NAV_JS -->
 </body>
 </html>
